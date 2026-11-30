@@ -4,6 +4,7 @@ import { api, Visit } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDateTime } from '../../lib/labels';
 import { canWriteCrm } from '../../lib/roles';
+import { askConfirm } from '../../lib/confirm';
 import { DESKTOP_ONLY, EmptyState, Notice, PHONE_ONLY, PageHeader, SkeletonRows, rowStagger } from '../../components/ui';
 
 // Companies visited, newest first. A salesperson sees their own; everyone else sees the team's.
@@ -12,6 +13,31 @@ export default function Visits() {
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const [error, setError] = useState('');
   const teamView = user?.role !== 'salesperson';
+  const admin = user?.role === 'admin';
+  const [notice, setNotice] = useState('');
+  const [deleting, setDeleting] = useState<number | null>(null);
+
+  async function remove(v: Visit) {
+    if (!(await askConfirm(`Delete the visit to ${v.company_name} by ${v.salesperson_name}? This can’t be undone.`, 'Delete visit'))) return;
+    setError('');
+    setNotice('');
+    setDeleting(v.id);
+    try {
+      await api.visits.remove(v.id);
+      setVisits((current) => current?.filter((r) => r.id !== v.id) ?? null);
+      setNotice(`Deleted the visit to ${v.company_name}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete the visit.');
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  const deleteButton = (v: Visit) => (
+    <button type="button" className="ts-lnk text-danger disabled:opacity-60" disabled={deleting !== null} onClick={() => void remove(v)}>
+      {deleting === v.id ? 'Deleting…' : 'Delete'}
+    </button>
+  );
 
   // Everyone but a salesperson can pick one person's visits.
   const [people, setPeople] = useState<{ id: number; name: string }[]>([]);
@@ -47,6 +73,7 @@ export default function Visits() {
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
+      {notice && <Notice tone="success" onDismiss={() => setNotice('')}>{notice}</Notice>}
       <section className="ts-card ts-white ts-tcard ts-tbl !mt-0">
         {teamView && (
           <div className="ts-tbar">
@@ -74,6 +101,7 @@ export default function Visits() {
                     <th>Met</th>
                     {teamView && <th>Salesperson</th>}
                     <th>Note</th>
+                    {admin && <th className="ts-r"></th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -88,6 +116,7 @@ export default function Visits() {
                       <td>{v.contact_name || <span className="ts-muted">—</span>}</td>
                       {teamView && <td className="ts-muted">{v.salesperson_name}</td>}
                       <td className="ts-wrap ts-muted">{v.notes || '—'}</td>
+                      {admin && <td className="ts-r">{deleteButton(v)}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -95,8 +124,8 @@ export default function Visits() {
             </div>
             <div className={`ts-list ${PHONE_ONLY}`}>
               {visits.map((v) => (
-                <Link key={v.id} to={`/companies/${v.company_id}`} className="ts-li !grid-cols-[minmax(0,1fr)]">
-                  <div className="min-w-0">
+                <div key={v.id} className="ts-li !grid-cols-[minmax(0,1fr)_auto]">
+                  <Link to={`/companies/${v.company_id}`} className="min-w-0">
                     <div className="ts-nm">{v.company_name}</div>
                     <div className="ts-sub truncate">
                       {formatDateTime(v.visited_at)}
@@ -104,8 +133,9 @@ export default function Visits() {
                       {teamView && ` · ${v.salesperson_name}`}
                     </div>
                     {v.notes && <div className="ts-sub truncate">{v.notes}</div>}
-                  </div>
-                </Link>
+                  </Link>
+                  {admin && deleteButton(v)}
+                </div>
               ))}
             </div>
           </>

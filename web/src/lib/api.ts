@@ -205,6 +205,8 @@ export const api = {
   visits: {
     list: (params: { status?: string; company_id?: number; salesperson_id?: number; limit?: number } = {}) => request<Visit[]>(`/visits${qs(params)}`),
     get: (id: number) => request<VisitDetail>(`/visits/${id}`),
+    // Admin only.
+    remove: (id: number) => request<{ deleted: boolean }>(`/visits/${id}`, { method: 'DELETE' }),
     create: (data: {
       company_id: number;
       contact_id?: number | null;

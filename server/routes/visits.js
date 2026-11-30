@@ -287,4 +287,31 @@ async function applyDealLink(link, visit, outcome, userId) {
   return opportunityId;
 }
 
+// Only an admin removes a visit. What was captured during it (requirements, follow-ups, any opportunity opened
+// from it) stays; only the link to the visit goes. The audit log keeps what the visit said.
+router.delete('/:id', async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') throw new HttpError(403, 'Only an admin can delete a visit.');
+    const visit = await loadVisibleVisit(req.user, Number(req.params.id));
+    await db.transaction(async () => {
+      await db.prepare(`UPDATE requirement SET visit_id = NULL WHERE visit_id = ?`).run(visit.id);
+      await db.prepare(`UPDATE task SET visit_id = NULL WHERE visit_id = ?`).run(visit.id);
+      await db.prepare(`UPDATE opportunity SET source_visit_id = NULL WHERE source_visit_id = ?`).run(visit.id);
+      await db.prepare(`DELETE FROM visit WHERE id = ?`).run(visit.id);
+      await recordAudit({
+        actorUserId: req.user.id,
+        action: 'visit.deleted',
+        entityType: 'visit',
+        entityId: visit.id,
+        summary: `Deleted the visit to ${visit.company_name} by ${visit.salesperson_name}`,
+        before: visit,
+        after: null,
+      });
+    });
+    res.json({ deleted: true });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
 export default router;

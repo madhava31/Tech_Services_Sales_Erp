@@ -186,3 +186,21 @@ test('an admin’s visit belongs to the company; the list can be filtered by sal
   assert.ok(mine.length >= 1);
   assert.ok(mine.every((v) => v.salesperson_id === priya.salespersonId));
 });
+
+test('only an admin deletes a visit; what was captured in it stays', async () => {
+  const admin = createClient(server.baseUrl);
+  await login(admin, 'chief');
+  const visit = await startVisit(ravi.client);
+  const done = await ravi.client.request('POST', `/api/visits/${visit.id}/complete`, { outcome: 'interested', requirements: [REQUIREMENT], follow_up: FOLLOW_UP });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.equal((await ravi.client.request('DELETE', `/api/visits/${visit.id}`)).status, 403);
+  assert.equal((await manager.request('DELETE', `/api/visits/${visit.id}`)).status, 403);
+  const [{ n: before }] = await query(`SELECT COUNT(*)::int AS n FROM task WHERE visit_id = $1`, [visit.id]);
+  assert.ok(before >= 1);
+  const [task] = await query(`SELECT id FROM task WHERE visit_id = $1 LIMIT 1`, [visit.id]);
+  assert.equal((await admin.request('DELETE', `/api/visits/${visit.id}`)).status, 200);
+  assert.equal((await query(`SELECT COUNT(*)::int AS n FROM visit WHERE id = $1`, [visit.id]))[0].n, 0);
+  assert.equal((await query(`SELECT COUNT(*)::int AS n FROM task WHERE id = $1`, [task.id]))[0].n, 1, 'the follow-up stays');
+  assert.equal((await query(`SELECT COUNT(*)::int AS n FROM audit_log WHERE action = 'visit.deleted' AND entity_id = $1`, [visit.id]))[0].n, 1);
+  assert.equal((await admin.request('DELETE', `/api/visits/${visit.id}`)).status, 404);
+});
