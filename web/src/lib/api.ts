@@ -203,7 +203,7 @@ export const api = {
     archive: (id: number) => post<{ ok: true }>(`/contacts/${id}/archive`),
   },
   visits: {
-    list: (params: { status?: string; company_id?: number; limit?: number } = {}) => request<Visit[]>(`/visits${qs(params)}`),
+    list: (params: { status?: string; company_id?: number; salesperson_id?: number; limit?: number } = {}) => request<Visit[]>(`/visits${qs(params)}`),
     get: (id: number) => request<VisitDetail>(`/visits/${id}`),
     create: (data: {
       company_id: number;

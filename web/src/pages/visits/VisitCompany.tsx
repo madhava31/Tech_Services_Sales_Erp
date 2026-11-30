@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, CompanyDetail, CompanySummary } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { isManagingRole } from '../../lib/roles';
 import CompanyPicker from '../../components/CompanyPicker';
+import OwnerField, { useOwnerChoice } from '../../components/OwnerField';
 import { Button, Card, CardHeader, Notice, PageHeader, PhoneField, SelectField, TextAreaField, TextField } from '../../components/ui';
 
 const NOBODY = { name: '', designation: '', department: '', phone: '' };
@@ -17,14 +17,13 @@ export default function VisitCompany() {
   const [contactChoice, setContactChoice] = useState('');
   const [newContact, setNewContact] = useState(NOBODY);
   const [notes, setNotes] = useState('');
-  const [salespeople, setSalespeople] = useState<{ id: number; name: string }[]>([]);
-  const [salespersonId, setSalespersonId] = useState<number | ''>(user?.salesperson_id ?? '');
+  // A manager or MD says whose visit it is; an admin's belongs to the company; a salesperson's is their own.
+  const owner = useOwnerChoice();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // One id per visit: a double-tap or a retry after a timeout saves it once.
   const clientUuid = useMemo(() => crypto.randomUUID(), []);
-  const managing = isManagingRole(user?.role);
 
   async function selectCompany(c: CompanySummary & { primary_contact_id?: number | null }) {
     setError('');
@@ -41,7 +40,6 @@ export default function VisitCompany() {
   useEffect(() => {
     const preselected = Number(params.get('company'));
     if (preselected) selectCompany({ id: preselected, name: '', city: null, phone: null, approval_status: 'approved' });
-    if (managing) api.directory.salespeople().then(setSalespeople).catch(() => undefined);
     // Runs once on open.
   }, []);
 
@@ -56,7 +54,7 @@ export default function VisitCompany() {
         client_uuid: clientUuid,
         done: true,
         notes: notes.trim() || undefined,
-        salesperson_id: managing && salespersonId ? Number(salespersonId) : undefined,
+        salesperson_id: owner.chooses && owner.ownerId !== '' ? owner.ownerId : undefined,
         ...(contactChoice === 'new' ? { contact: newContact } : contactChoice ? { contact_id: Number(contactChoice) } : {}),
       });
       setSaved(true);
@@ -121,18 +119,10 @@ export default function VisitCompany() {
 
             <TextAreaField label="Note" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What was the visit about?" />
 
-            {managing && (
-              <SelectField label="Salesperson" value={salespersonId} onChange={(e) => setSalespersonId(e.target.value ? Number(e.target.value) : '')} hint="Whose visit is this?" required>
-                <option value="">Select…</option>
-                {salespeople.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </SelectField>
-            )}
+            {owner.chooses && <OwnerField value={owner.ownerId} onChange={owner.setOwnerId} hint="Whose visit this is." />}
+            {user?.role === 'admin' && <p className="ts-box text-[13.5px] m-0">Recorded by an admin, so this visit belongs to <b>Technicon Services</b> (the company).</p>}
 
-            <Button type="submit" disabled={busy || (managing && !salespersonId) || (contactChoice === 'new' && !newContact.name.trim())} className="h-12">
+            <Button type="submit" disabled={busy || !owner.ready || (contactChoice === 'new' && !newContact.name.trim())} className="h-12">
               {busy ? 'Saving…' : 'Save visit'}
             </Button>
           </form>

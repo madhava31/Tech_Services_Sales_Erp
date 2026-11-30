@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import db from '../db/index.js';
 import { recordAudit } from '../audit/log.js';
-import { HttpError, canSeeSalesperson, requireCrmWriter, resolveOwner, scopeFilter, sendError } from '../crm/access.js';
+import { HttpError, canSeeSalesperson, requireCrmWriter, resolveOpportunityOwner, scopeFilter, sendError } from '../crm/access.js';
 import {
   oneOf,
   optionalId,
@@ -124,7 +124,8 @@ router.post('/', requireCrmWriter, async (req, res) => {
     if (!company) throw new HttpError(400, 'Company not found.');
     const companyId = company.id;
     if (company.approval_status === 'rejected') throw new HttpError(409, `${company.name} was rejected, so visits cannot be logged against it.`);
-    const salespersonId = await resolveOwner(req.user, req.body.salesperson_id);
+    // As with opportunities, an admin's visit belongs to the company (Technicon Services).
+    const salespersonId = await resolveOpportunityOwner(req.user, req.body.salesperson_id);
     const visitedAt = optionalTimestamp(req.body, 'visited_at');
     const notes = optionalText(req.body, 'notes', { max: 5000 });
     const done = req.body.done === true;

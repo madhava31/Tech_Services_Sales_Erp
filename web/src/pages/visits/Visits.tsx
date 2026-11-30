@@ -13,12 +13,25 @@ export default function Visits() {
   const [error, setError] = useState('');
   const teamView = user?.role !== 'salesperson';
 
+  // Everyone but a salesperson can pick one person's visits.
+  const [people, setPeople] = useState<{ id: number; name: string }[]>([]);
+  const [ownerId, setOwnerId] = useState<number | ''>('');
   useEffect(() => {
+    if (teamView) api.directory.salespeople(true).then(setPeople).catch(() => undefined);
+  }, [teamView]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setVisits(null);
+    setError('');
     api.visits
-      .list({ limit: 100 })
-      .then(setVisits)
-      .catch((err) => setError(err.message));
-  }, []);
+      .list({ salesperson_id: ownerId === '' ? undefined : ownerId, limit: 100 })
+      .then((rows) => !cancelled && setVisits(rows))
+      .catch((err) => !cancelled && setError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [ownerId]);
 
   return (
     <div>
@@ -35,6 +48,19 @@ export default function Visits() {
       />
       {error && <Notice tone="error">{error}</Notice>}
       <section className="ts-card ts-white ts-tcard ts-tbl !mt-0">
+        {teamView && (
+          <div className="ts-tbar">
+            <select aria-label="Salesperson" className="ts-fi ts-sel max-[860px]:!h-11" value={ownerId} onChange={(e) => setOwnerId(e.target.value ? Number(e.target.value) : '')}>
+              <option value="">All salespeople</option>
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            {visits && <span className="ts-showing ts-muted">Showing {visits.length}</span>}
+          </div>
+        )}
         {visits === null && !error && <SkeletonRows />}
         {visits?.length === 0 && <EmptyState>No visits yet.</EmptyState>}
         {visits && visits.length > 0 && (

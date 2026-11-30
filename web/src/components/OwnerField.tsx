@@ -14,13 +14,13 @@ export function useOwnerChoice() {
   return { chooses, ownerId, setOwnerId, ready: !chooses || ownerId !== '' };
 }
 
-export default function OwnerField({ value, onChange }: { value: number | ''; onChange: (id: number | '') => void }) {
+export default function OwnerField({ value, onChange, hint = 'Whose opportunity this is.' }: { value: number | ''; onChange: (id: number | '') => void; hint?: string }) {
   const [people, setPeople] = useState<{ id: number; name: string; employee_code: string }[]>([]);
   useEffect(() => {
     api.directory.salespeople().then(setPeople).catch(() => setPeople([]));
   }, []);
   return (
-    <SelectField label="Salesperson" value={value} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : '')} hint="Whose opportunity this is." required>
+    <SelectField label="Salesperson" value={value} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : '')} hint={hint} required>
       <option value="">Select…</option>
       {people.map((p) => (
         <option key={p.id} value={p.id}>

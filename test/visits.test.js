@@ -174,3 +174,15 @@ test('“Visit a company” saves a finished visit in one step, with no result',
   // Without "done" it is still a draft, for visits queued offline by the older screens.
   assert.equal((await startVisit(ravi.client)).status, 'draft');
 });
+
+test('an admin’s visit belongs to the company; the list can be filtered by salesperson', async () => {
+  await createUser('chief', 'admin');
+  const admin = createClient(server.baseUrl);
+  await login(admin, 'chief');
+  const res = await admin.request('POST', '/api/visits', { company_id: companyId, done: true });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.equal(res.body.salesperson_name, 'Technicon Services');
+  const mine = (await admin.request('GET', `/api/visits?salesperson_id=${priya.salespersonId}`)).body;
+  assert.ok(mine.length >= 1);
+  assert.ok(mine.every((v) => v.salesperson_id === priya.salespersonId));
+});
