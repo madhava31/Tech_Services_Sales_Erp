@@ -169,6 +169,8 @@ export const api = {
         request<{ id: number; name: string; employee_code: string; is_active: boolean }[]>(`/salespeople${includeInactive ? '?include_inactive=1' : ''}`)
       ),
   },
+  // Permanent deletes only an admin may make.
+  adminDelete: (kind: AdminDeleteKind, id: number) => request<{ deleted: boolean }>(`/admin-delete/${kind}/${id}`, { method: 'DELETE' }),
   companies: {
     // Without signal, searches the company list saved on this device.
     search: (q: string) =>
@@ -788,6 +790,8 @@ export interface Opportunity {
   updated_at: string;
   quotation_count: number;
 }
+
+export type AdminDeleteKind = 'contacts' | 'tasks' | 'requirements' | 'service-reports' | 'products' | 'oems' | 'market-segments';
 
 export interface DeletedOpportunity {
   id: number;

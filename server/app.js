@@ -19,6 +19,7 @@ import auditRouter from './routes/audit.js';
 import companyDeletionsRouter from './routes/companyDeletions.js';
 import companiesRouter, { contactsRouter } from './routes/companies.js';
 import visitsRouter from './routes/visits.js';
+import adminDeleteRouter from './routes/adminDelete.js';
 import tasksRouter from './routes/tasks.js';
 import requirementsRouter from './routes/requirements.js';
 import todayRouter from './routes/today.js';
@@ -237,6 +238,7 @@ app.post('/api/admin/migrate', requireAdmin, async (req, res) => {
 app.use('/api/companies', companiesRouter);
 app.use('/api/contacts', contactsRouter);
 app.use('/api/visits', visitsRouter);
+app.use('/api/admin-delete', adminDeleteRouter);
 app.use('/api/service-reports', serviceReportsRouter);
 app.use('/api/tasks', tasksRouter);
 app.use('/api/requirements', requirementsRouter);

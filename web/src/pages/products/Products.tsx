@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, NamedOption, Product } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { canManageProducts } from '../../lib/roles';
+import AdminDelete from '../../components/AdminDelete';
 import { Badge, Button, Card, CardHeader, DESKTOP_ONLY, EmptyState, Notice, PHONE_ONLY, PageHeader, SearchBox, SelectField, SkeletonRows, TextAreaField, TextField, LoadingCard, rowStagger } from '../../components/ui';
 
 // The catalogue: everyone can look things up; Admin, MD and office staff keep it current.
@@ -171,6 +172,7 @@ function ProductForm({ oems, product, onCancel, onSaved }: { oems: NamedOption[]
 export function ProductDetail() {
   const id = Number(useParams().id);
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [product, setProduct] = useState<Product | null>(null);
   const [oems, setOems] = useState<NamedOption[]>([]);
   const [editing, setEditing] = useState(false);
@@ -218,6 +220,7 @@ export function ProductDetail() {
           <Button size="sm" variant="ghost" onClick={() => setActive(!product.is_active)}>
             {product.is_active ? 'Deactivate' : 'Reactivate'}
           </Button>
+          <AdminDelete kind="products" id={product.id} what={`the product ${product.name}`} onDeleted={() => navigate('/products', { replace: true })} />
         </div>
       )}
       {editing && (

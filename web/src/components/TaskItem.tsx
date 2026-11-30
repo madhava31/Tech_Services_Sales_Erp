@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, Task } from '../lib/api';
 import { TASK_TYPE_LABELS, dueLabel, localDate, whatsappLink, whatsappMessage } from '../lib/labels';
 import { Button, PHONE_TOUCH, TextField } from './ui';
+import AdminDelete from './AdminDelete';
 
 // One open follow-up with quick actions: mark done (with an optional note) or move the date.
 export default function TaskItem({
@@ -69,6 +70,11 @@ export default function TaskItem({
         <span className={`text-xs font-medium whitespace-nowrap ${overdue ? 'text-danger' : 'text-ink-muted'}`}>{dueLabel(task.due_date, today)}</span>
       </div>
 
+      {!onToggle && mode === 'idle' && (
+        <div className="flex justify-end">
+          <AdminDelete kind="tasks" id={task.id} what={`the follow-up “${task.title}”`} onDeleted={onChanged} />
+        </div>
+      )}
       {task.id < 0 && <p className="mt-2 ml-5 text-xs font-medium text-accent-dark">Waiting to send</p>}
       {canAct && !onToggle && task.id > 0 && mode === 'idle' && (
         <div className="mt-2 ml-5 flex flex-wrap gap-2">

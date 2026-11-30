@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { api, ServiceReport } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import AdminDelete from '../../components/AdminDelete';
 import { useLoad } from '../../lib/useLoad';
 import { formatDate, formatDateTime } from '../../lib/labels';
 import { canWriteCrm, isManagingRole } from '../../lib/roles';
@@ -24,6 +25,7 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
 export default function ServiceReportDetail() {
   const id = Number(useParams().id);
   const { user } = useAuth();
+  const navigate = useNavigate();
   const load = useLoad<ServiceReport | null>(() => api.serviceReports.get(id), null);
   const [reopening, setReopening] = useState(false);
   const [reason, setReason] = useState('');
@@ -66,6 +68,7 @@ export default function ServiceReportDetail() {
             Continue editing
           </Link>
         )}
+        <AdminDelete kind="service-reports" id={r.id} what={`service report ${r.code}`} onDeleted={() => navigate('/service-reports', { replace: true })} />
         <Button variant="secondary" size="sm" onClick={() => window.print()}>
           Print / save as PDF
         </Button>

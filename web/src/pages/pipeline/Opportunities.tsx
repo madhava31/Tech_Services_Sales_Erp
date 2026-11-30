@@ -73,9 +73,9 @@ export default function Opportunities() {
 
   // The owner or a manager can delete one; a won opportunity stays.
   const canDelete = (d: Opportunity) =>
-    canWriteCrm(user?.role) && d.stage !== 'won' && (isManagingRole(user?.role) || (user?.salesperson_id != null && user.salesperson_id === d.owner_salesperson_id));
+    canWriteCrm(user?.role) && (d.stage !== 'won' || user?.role === 'admin') && (isManagingRole(user?.role) || (user?.salesperson_id != null && user.salesperson_id === d.owner_salesperson_id));
   async function deleteDeal(d: Opportunity) {
-    if (!(await askConfirm(`Delete "${d.title}" (${d.code})? Its history, quotations and follow-ups are removed. This can’t be undone.`, 'Delete opportunity'))) return;
+    if (!(await askConfirm(`Delete "${d.title}" (${d.code})? Its history, quotations and follow-ups are removed.${d.stage === 'won' ? ' It was won: its value leaves the sales totals.' : ''} This can’t be undone.`, 'Delete opportunity'))) return;
     setError('');
     setNotice('');
     setDeleting(d.id);

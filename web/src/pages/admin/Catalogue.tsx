@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { NamedOption, StageSetting, api } from '../../lib/api';
+import { AdminDeleteKind, NamedOption, StageSetting, api } from '../../lib/api';
+import AdminDelete from '../../components/AdminDelete';
 import { STAGE_LABELS } from '../../lib/labels';
 import { useLoad } from '../../lib/useLoad';
 import { Badge, Button, Card, CardHeader, EmptyState, Notice, PageHeader, TextField } from '../../components/ui';
 
-// OEMs and market segments: short name lists managed by the MD or an administrator. Nothing is
-// deleted; a name in use is deactivated so it stops being offered on new deals.
-function NameList({ title, description, load, create, update }: {
+// OEMs and market segments: short name lists managed by the MD or an administrator. A name in use is
+// deactivated so it stops being offered on new deals; only an admin can delete one, and only if unused.
+function NameList({ title, description, load, create, update, kind }: {
+  kind: AdminDeleteKind;
   title: string;
   description: string;
   load: () => Promise<NamedOption[]>;
@@ -78,6 +80,7 @@ function NameList({ title, description, load, create, update }: {
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => update(row.id, { is_active: !row.is_active }))}>
                     {row.is_active ? 'Deactivate' : 'Reactivate'}
                   </Button>
+                  <AdminDelete kind={kind} id={row.id} what={`“${row.name}”`} onDeleted={() => void list.reload()} />
                 </span>
               </>
             )}
@@ -173,8 +176,8 @@ export default function Catalogue() {
   return (
     <div className="max-w-3xl flex flex-col gap-5">
       <PageHeader title="OEMs, segments and stuck limits" description="The choices offered on every opportunity, and when an opportunity is flagged as stuck." />
-      <NameList title="OEMs" description="The makes we sell." load={() => api.catalogue.oems(true)} create={api.catalogue.createOem} update={api.catalogue.updateOem} />
-      <NameList title="Market segments" description="Who the opportunity is for." load={() => api.catalogue.segments(true)} create={api.catalogue.createSegment} update={api.catalogue.updateSegment} />
+      <NameList kind="oems" title="OEMs" description="The makes we sell." load={() => api.catalogue.oems(true)} create={api.catalogue.createOem} update={api.catalogue.updateOem} />
+      <NameList kind="market-segments" title="Market segments" description="Who the opportunity is for." load={() => api.catalogue.segments(true)} create={api.catalogue.createSegment} update={api.catalogue.updateSegment} />
       <StuckLimits />
     </div>
   );

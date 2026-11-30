@@ -678,7 +678,8 @@ router.delete('/:id', requireCrmWriter, async (req, res) => {
     if (!isManaging(req.user) && opp.owner_salesperson_id !== req.user.salesperson_id) {
       throw new HttpError(403, 'Only the salesperson who owns this opportunity, or a manager, can delete it.');
     }
-    if (opp.stage === 'won') throw new HttpError(409, 'A won opportunity can’t be deleted. It counts as revenue.');
+    // A won opportunity counts as revenue: only an admin may remove one.
+    if (opp.stage === 'won' && req.user.role !== 'admin') throw new HttpError(409, 'A won opportunity can’t be deleted. It counts as revenue. Only an admin can remove it.');
     const reason = optionalText(req.body ?? {}, 'reason', { max: 300 });
     const id = opp.id;
     await db.transaction(async () => {

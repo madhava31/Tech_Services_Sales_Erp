@@ -59,8 +59,8 @@ export default function DealDetail() {
 
   const open = !d.closed_at;
   const writer = canWriteCrm(user?.role);
-  // The owner or a manager can delete it; a won opportunity is revenue and stays.
-  const canDelete = writer && d.stage !== 'won' && (isManagingRole(user?.role) || (user?.salesperson_id != null && user.salesperson_id === d.owner_salesperson_id));
+  // The owner or a manager can delete it; a won opportunity is revenue, so only an admin can remove that.
+  const canDelete = writer && (d.stage !== 'won' || user?.role === 'admin') && (isManagingRole(user?.role) || (user?.salesperson_id != null && user.salesperson_id === d.owner_salesperson_id));
   async function deleteDeal() {
     if (!d) return;
     if (!(await askConfirm(`Delete "${d.title}" (${d.code})? Its history, quotations and follow-ups are removed. This can’t be undone.`, 'Delete opportunity'))) return;

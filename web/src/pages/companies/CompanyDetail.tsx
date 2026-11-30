@@ -5,6 +5,7 @@ import CompanyPicker from '../../components/CompanyPicker';
 import InstalledBaseCard, { ReordersCard } from '../../components/InstalledBase';
 import { useAuth } from '../../lib/auth';
 import { useLoad } from '../../lib/useLoad';
+import AdminDelete from '../../components/AdminDelete';
 import { OUTCOME_LABELS, STAGE_LABELS, TASK_TYPE_LABELS, URGENCY_LABELS, dueLabel, formatDate, formatDateTime, formatMoney, whatsappLink } from '../../lib/labels';
 import ContactLogCard from '../../components/ContactLogCard';
 import DealFields, { DealDraft, EMPTY_DEAL_DRAFT, dealDraftComplete, draftToInput } from '../../components/DealFields';
@@ -546,6 +547,7 @@ function CompanyPage({ id }: { id: number }) {
                   </a>
                 </span>
               )}
+              <AdminDelete kind="contacts" id={p.id} what={`the contact ${p.name}`} onDeleted={() => void company.reload()} />
             </li>
           ))}
         </ul>
@@ -646,7 +648,10 @@ function CompanyPage({ id }: { id: number }) {
           <ul className="divide-y divide-dashed divide-line overflow-hidden rounded-b-card">
             {c.requirements.map((r) => (
               <li key={r.id} className="px-4 sm:px-5 py-3">
-                <p className="text-sm font-medium">{r.description}</p>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-medium">{r.description}</p>
+                  <AdminDelete kind="requirements" id={r.id} what="this requirement" onDeleted={() => void company.reload()} />
+                </div>
                 <p className="text-xs text-ink-muted mt-0.5">
                   {[
                     r.product_category,

@@ -92,11 +92,13 @@ test('a salesperson’s delete is kept for the managers; a manager’s delete le
   assert.equal((await admin.request('DELETE', `/api/opportunities/deleted/${kept.id}`)).status, 404);
 });
 
-test('a won opportunity cannot be deleted', async () => {
+test('a won opportunity is removed only by an admin', async () => {
   const deal = await newDeal(ravi, 'Won Labs');
   const won = await ravi.client.request('POST', `/api/opportunities/${deal.id}/stage`, { stage: 'won', won_value: 1000, close_reason: 'Good price' });
   assert.equal(won.status, 200, JSON.stringify(won.body));
-  const res = await remove(admin, deal.id);
+  const res = await remove(ravi.client, deal.id);
   assert.equal(res.status, 409);
   assert.match(res.body.error, /won/i);
+  assert.equal((await remove(admin, deal.id)).status, 200);
+  assert.equal((await admin.request('GET', `/api/opportunities/${deal.id}`)).status, 404);
 });
