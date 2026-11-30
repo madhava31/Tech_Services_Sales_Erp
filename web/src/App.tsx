@@ -4,11 +4,9 @@ import { canRecordQuotations, canWriteCrm, isAdminRole, isManagingRole } from '.
 import Layout from './components/Layout';
 import SignIn from './pages/SignIn';
 import Today from './pages/Today';
-import Visits from './pages/visits/Visits';
-import NewVisit from './pages/visits/NewVisit';
+
 import NewOpportunity from './pages/pipeline/NewOpportunity';
 import Opportunities from './pages/pipeline/Opportunities';
-import VisitDetail, { LocalVisitDetail } from './pages/visits/VisitDetail';
 import Companies from './pages/companies/Companies';
 import CompanyDetail from './pages/companies/CompanyDetail';
 import Tasks from './pages/tasks/Tasks';
@@ -52,12 +50,10 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Today />} />
-        <Route path="visits" element={<Visits />} />
-        {canWriteCrm(user.role) && <Route path="visits/new" element={<NewVisit />} />}
+        {/* Visits are no longer used: old links land on the opportunities. */}
+        <Route path="visits/*" element={<Navigate to="/opportunities" replace />} />
         <Route path="opportunities" element={<Opportunities />} />
         {canWriteCrm(user.role) && <Route path="opportunities/new" element={<NewOpportunity />} />}
-        <Route path="visits/local/:uuid" element={<LocalVisitDetail />} />
-        <Route path="visits/:id" element={<VisitDetail />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="sync" element={<SyncStatus />} />
         <Route path="companies" element={<Companies />} />

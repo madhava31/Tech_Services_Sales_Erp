@@ -64,7 +64,7 @@ export default function Handover() {
 
   return (
     <div className="max-w-3xl flex flex-col gap-4">
-      <PageHeader title="Hand over work" description="Move open opportunities and follow-ups to another salesperson. Closed opportunities, visits and history stay with the original salesperson." />
+      <PageHeader title="Hand over work" description="Move open opportunities and follow-ups to another salesperson. Closed opportunities and their history stay with the original salesperson." />
       {error && <Notice tone="error" onDismiss={() => setError('')}>{error}</Notice>}
       {done && (
         <Notice tone="success" onDismiss={() => setDone(null)}>
@@ -101,11 +101,6 @@ export default function Handover() {
               {preview.salesperson.user_is_active && (
                 <p className="text-xs text-ink-muted">
                   {preview.salesperson.name} can still sign in as “{preview.salesperson.username}”. If they are leaving, deactivate the login in Admin → Users too.
-                </p>
-              )}
-              {preview.draft_visits > 0 && (
-                <p className="text-xs text-ink-muted">
-                  {preview.draft_visits} unfinished visits stay with {preview.salesperson.name}; a manager can complete them from Visits.
                 </p>
               )}
               <Card>

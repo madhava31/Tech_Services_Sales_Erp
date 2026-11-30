@@ -8,7 +8,7 @@ import { Spark } from '../components/ds/Spark';
 import { api, Performance, Task, TodayData } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useLoad } from '../lib/useLoad';
-import { OUTCOME_LABELS, STAGE_LABELS, daysLabel, formatDate, formatDateTime, formatMoney, localDate } from '../lib/labels';
+import { STAGE_LABELS, daysLabel, formatDate, formatMoney, localDate } from '../lib/labels';
 import { canRecordQuotations, canWriteCrm } from '../lib/roles';
 import TaskItem from '../components/TaskItem';
 import { Badge, Card, CardHeader, Notice, OverdueBadge, Skeleton, StuckBadge, stagger } from '../components/ui';
@@ -226,30 +226,22 @@ export default function Today() {
             <Kpi
               i={0}
               white
-              label="Visits"
-              value={data.stats.visits_this_week}
-              note="This week"
-              foot="See visits"
-              to="/visits"
-              chart={
-                trends && (
-                  <div className="ts-minibars" aria-hidden="true">
-                    {trends.weeks.slice(-3).map((w, n, a) => (
-                      <i key={w.label} style={{ '--h': `${8 + Math.round((w.visits / Math.max(1, ...a.map((x) => x.visits))) * 36)}px`, '--d': `${n * 80}ms` } as React.CSSProperties} />
-                    ))}
-                  </div>
-                )
-              }
+              label="New opportunities"
+              value={trends?.month.deals_opened ?? 0}
+              note="Last 30 days"
+              foot="See opportunities"
+              to="/opportunities"
+              chart={trends && <Spark values={trends.weeks.map((w) => w.deals_opened)} small />}
             />
             <Kpi
               i={1}
               white
-              label="Companies visited"
-              value={data.stats.companies_visited_30d}
+              label="Opportunities won"
+              value={trends?.month.deals_won ?? 0}
               note="Last 30 days"
-              foot="See companies"
-              to="/companies"
-              chart={trends && <Spark values={trends.weeks.map((w) => w.companies_visited)} small />}
+              foot="See pipeline"
+              to="/pipeline"
+              chart={trends && <Spark values={trends.weeks.map((w) => w.deals_won)} small />}
             />
             <Kpi
               i={2}
@@ -309,29 +301,6 @@ export default function Today() {
           )}
 
           <div className="ts-grid ts-row-half items-start order-2 min-[861px]:order-3">
-            {data.draft_visits.length > 0 && (
-              <Card style={stagger(4)}>
-                <CardHeader title="Visits to finish" description="Record the outcome and next step while it's fresh." />
-                <TopOne>
-                  {data.draft_visits.map((v) => (
-                    <Row
-                      key={v.id}
-                      to={v.local_uuid ? `/visits/local/${v.local_uuid}` : `/visits/${v.id}`}
-                      title={v.company_name}
-                      sub={
-                        <>
-                          Started {formatDateTime(v.visited_at)}
-                          {teamView && ` · ${v.salesperson_name}`}
-                        </>
-                      }
-                    >
-                      <span className="text-sm font-medium text-brand shrink-0">Finish →</span>
-                    </Row>
-                  ))}
-                </TopOne>
-              </Card>
-            )}
-
             {data.erp_orders.length > 0 && (
               <Card style={stagger(5)}>
                 <CardHeader title="Orders received" description="The customer’s order is in the ERP, but the opportunity is still open. Mark it won." />
@@ -439,28 +408,6 @@ export default function Today() {
               </Card>
             )}
 
-            {data.recent_visits.length > 0 && (
-              <Card style={stagger(12)}>
-                <CardHeader title="Recent visits" action={<Link to="/visits" className="text-sm font-medium text-brand shrink-0">All visits</Link>} />
-                <TopOne>
-                  {data.recent_visits.map((v) => (
-                    <Row
-                      key={v.id}
-                      to={`/visits/${v.id}`}
-                      title={v.company_name}
-                      sub={
-                        <>
-                          {formatDateTime(v.visited_at)}
-                          {teamView && ` · ${v.salesperson_name}`}
-                        </>
-                      }
-                    >
-                      <Badge>{OUTCOME_LABELS[v.outcome]}</Badge>
-                    </Row>
-                  ))}
-                </TopOne>
-              </Card>
-            )}
           </div>
         </div>
       )}

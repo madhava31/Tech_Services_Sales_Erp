@@ -9,7 +9,6 @@ import {
   OPEN_STAGES,
   QUOTED_STAGES,
   competitorText,
-  OUTCOME_LABELS,
   QUOTATION_STATUS_LABELS,
   STAGE_LABELS,
   TASK_TYPE_LABELS,
@@ -402,24 +401,6 @@ export default function DealDetail() {
       )}
 
       <ContactLogCard entries={d.contact_log} />
-
-      {d.visits.length > 0 && (
-        <Card>
-          <CardHeader title="Visits" />
-          <ul className="divide-y divide-dashed divide-line overflow-hidden rounded-b-card">
-            {d.visits.map((v) => (
-              <li key={v.id}>
-                <Link to={`/visits/${v.id}`} className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 hover:bg-surface transition-colors">
-                  <span className="text-sm">
-                    {formatDateTime(v.visited_at)} <span className="text-ink-muted">· {v.salesperson_name}</span>
-                  </span>
-                  {v.outcome && <Badge>{OUTCOME_LABELS[v.outcome]}</Badge>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
 
       <Card>
         <CardHeader title="History" />

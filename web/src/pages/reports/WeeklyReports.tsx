@@ -213,9 +213,8 @@ export default function WeeklyReports() {
           </h2>
           <section>
             <h2 className="ts-lbl">Last week</h2>
-            <div className="ts-grid ts-kpis print:!grid-cols-4">
+            <div className="ts-grid ts-kpis print:!grid-cols-3">
               <Tile label="Orders won" value={formatMoney(t.won_value, { compact: true })} hint={`${t.deals_won} opportunities. ${change(t.won_value, p.won_value, (n) => formatMoney(n, { compact: true }))}`} tone="ok" />
-              <Tile label="Visits" value={t.visits} hint={change(t.visits, p.visits, String)} />
               <Tile label="New opportunities" value={t.deals_opened} hint={change(t.deals_opened, p.deals_opened, String)} />
               <Tile label="Lost" value={t.deals_lost} hint={change(t.deals_lost, p.deals_lost, String)} />
             </div>
@@ -247,7 +246,6 @@ export default function WeeklyReports() {
                     </span>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-muted">
-                    <span>{s.visits} {s.visits === 1 ? 'visit' : 'visits'}</span>
                     <span>{formatMoney(s.pipeline_value, { compact: true })} open ({s.open_deals})</span>
                     <span className={s.overdue_deals ? 'text-danger font-medium' : ''}>{s.overdue_deals} overdue</span>
                     <span className={s.stuck_deals ? 'text-warn font-medium' : ''}>{s.stuck_deals} stuck</span>

@@ -63,11 +63,8 @@ export default function Performance() {
       {m && (
         <div className="flex flex-col gap-5">
           <section>
-            <h2 className="ts-lbl">Field activity</h2>
+            <h2 className="ts-lbl">Follow-ups</h2>
             <div className="ts-grid ts-kpis">
-              <Tile i={0} label="Visits" value={m.visits} />
-              <Tile i={1} label="Companies visited" value={m.companies_visited} />
-              <Tile i={2} label="New prospects" value={m.new_prospects} hint="First-ever visit to the company" />
               <Tile i={3} label="Overdue follow-ups" value={m.overdue_follow_ups} tone={m.overdue_follow_ups ? 'danger' : undefined} hint="Right now" />
             </div>
           </section>

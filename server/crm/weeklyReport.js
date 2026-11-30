@@ -160,7 +160,7 @@ export function reportEmail(report) {
   ${list('Tenders due', d.tenders, (r) => `${esc(r.tender_number)}, ${esc(r.company_name)}: due ${esc(dayMonth(r.date))} (${esc(r.owner_name)})`)}
   ${link}
 </div>`;
-  const text = `Weekly sales report, ${dayMonth(report.week_start)} to ${dayMonth(report.week_end)}\nOrders won: ${money(t.won_value)} (${t.deals_won})\nVisits: ${t.visits}\nOpen pipeline: ${money(t.pipeline_value)} (${t.open_deals} opportunities)\nPast closing date: ${t.overdue_deals}. Stuck: ${t.stuck_deals}.`;
+  const text = `Weekly sales report, ${dayMonth(report.week_start)} to ${dayMonth(report.week_end)}\nOrders won: ${money(t.won_value)} (${t.deals_won})\nOpen pipeline: ${money(t.pipeline_value)} (${t.open_deals} opportunities)\nPast closing date: ${t.overdue_deals}. Stuck: ${t.stuck_deals}.`;
   return { subject, html, text };
 }
 

@@ -5,7 +5,7 @@ import CompanyPicker from '../../components/CompanyPicker';
 import InstalledBaseCard, { ReordersCard } from '../../components/InstalledBase';
 import { useAuth } from '../../lib/auth';
 import { useLoad } from '../../lib/useLoad';
-import { OUTCOME_LABELS, STAGE_LABELS, TASK_TYPE_LABELS, URGENCY_LABELS, dueLabel, formatDate, formatDateTime, formatMoney, whatsappLink } from '../../lib/labels';
+import { STAGE_LABELS, TASK_TYPE_LABELS, URGENCY_LABELS, dueLabel, formatDate, formatMoney, whatsappLink } from '../../lib/labels';
 import ContactLogCard from '../../components/ContactLogCard';
 import DealFields, { DealDraft, EMPTY_DEAL_DRAFT, dealDraftComplete, draftToInput } from '../../components/DealFields';
 import OwnerField, { CompanyOwnerNote, useOwnerChoice } from '../../components/OwnerField';
@@ -330,7 +330,7 @@ function CompanyPage({ id }: { id: number }) {
       {error && <Notice tone="error" onDismiss={() => setError('')}>{error}</Notice>}
       {c.approval_status === 'pending' && (
         <div className="ts-box !bg-warnbg text-warn text-[13.5px]">
-          <b>Pending approval.</b> Visits can be logged now; an opportunity can be opened once a manager approves this company.{' '}
+          <b>Pending approval.</b> An opportunity can be opened once a manager approves this company.{' '}
           {isManagingRole(user?.role) && (
             <Link to="/approvals" className="font-medium underline">
               Review it
@@ -488,7 +488,7 @@ function CompanyPage({ id }: { id: number }) {
       {panel === 'merge' && (
         <CompanyChooser
           title={`Merge ${c.name} into which company?`}
-          description="All its contacts, visits, follow-ups, requirements and opportunities move to the company you choose. This one is then closed. It can’t be undone from the app."
+          description="All its contacts, follow-ups, requirements and opportunities move to the company you choose. This one is then closed. It can’t be undone from the app."
           exclude={c.id}
           reasonLabel="Why are they the same?"
           actionLabel={(other) => `Merge into ${other.name}`}
@@ -664,28 +664,6 @@ function CompanyPage({ id }: { id: number }) {
           </ul>
         </Card>
       )}
-
-      <Card>
-        <CardHeader title="Visit history" />
-        {c.visits.length === 0 && <EmptyState>No visits recorded{user?.role === 'salesperson' ? ' by you' : ''} yet.</EmptyState>}
-        <ul className="divide-y divide-dashed divide-line overflow-hidden rounded-b-card">
-          {c.visits.map((v) => (
-            <li key={v.id}>
-              <Link to={`/visits/${v.id}`} className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 hover:bg-surface transition-colors">
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">{formatDateTime(v.visited_at)}</span>
-                  <span className="block text-xs text-ink-muted truncate">
-                    {v.salesperson_name}
-                    {v.contact_name && ` · ${v.contact_name}`}
-                    {v.notes && ` · ${v.notes}`}
-                  </span>
-                </span>
-                {v.status === 'draft' ? <Badge tone="muted">To finish</Badge> : v.outcome && <Badge>{OUTCOME_LABELS[v.outcome]}</Badge>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
 
       <p className="text-xs text-subtle">
         Added by {c.created_by_username} on {formatDate(c.created_at)}
