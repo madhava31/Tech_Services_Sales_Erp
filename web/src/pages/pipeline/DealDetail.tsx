@@ -405,7 +405,7 @@ export default function DealDetail() {
 
       {d.visits.length > 0 && (
         <Card>
-          <CardHeader title="Opportunities" />
+          <CardHeader title="Visits" />
           <ul className="divide-y divide-dashed divide-line overflow-hidden rounded-b-card">
             {d.visits.map((v) => (
               <li key={v.id}>

@@ -54,9 +54,9 @@ test('the same client_uuid never creates a second visit', async () => {
 
 test('visits are private to their salesperson; managers see everyone', async () => {
   const visit = await startVisit(ravi.client);
-  assert.equal((await priya.client.request('GET', `/api/visits/${visit.id}`)).body.error, 'Opportunity not found');
-  assert.equal((await priya.client.request('PUT', `/api/visits/${visit.id}`, { notes: 'x' })).body.error, 'Opportunity not found');
-  assert.equal((await priya.client.request('POST', `/api/visits/${visit.id}/complete`, { outcome: 'not_interested' })).body.error, 'Opportunity not found');
+  assert.equal((await priya.client.request('GET', `/api/visits/${visit.id}`)).body.error, 'Visit not found');
+  assert.equal((await priya.client.request('PUT', `/api/visits/${visit.id}`, { notes: 'x' })).body.error, 'Visit not found');
+  assert.equal((await priya.client.request('POST', `/api/visits/${visit.id}/complete`, { outcome: 'not_interested' })).body.error, 'Visit not found');
   const priyaList = await priya.client.request('GET', '/api/visits');
   assert.ok(priyaList.body.every((v) => v.salesperson_id === priya.salespersonId));
   assert.equal((await manager.request('GET', `/api/visits/${visit.id}`)).status, 200);
@@ -144,4 +144,17 @@ test('office staff can read visits but not record them', async () => {
   await login(office, 'office');
   assert.equal((await office.request('GET', '/api/visits')).status, 200);
   assert.equal((await office.request('POST', '/api/visits', { company_id: companyId })).status, 403);
+});
+
+test('a visit counts as soon as it is started, before it is finished', async () => {
+  const stats = async () => (await priya.client.request('GET', '/api/today')).body.stats;
+  const before = await stats();
+  const [{ id: userId }] = await query(`SELECT id FROM app_user WHERE username = 'priya'`);
+  const otherId = await createCompany('Epsilon Labs', { city: 'Pune', createdBy: userId });
+  const res = await priya.client.request('POST', '/api/visits', { company_id: otherId });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.equal(res.body.status, 'draft');
+  const now = await stats();
+  assert.equal(now.visits_this_week, before.visits_this_week + 1);
+  assert.equal(now.companies_visited_30d, before.companies_visited_30d + 1);
 });

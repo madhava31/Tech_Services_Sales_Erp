@@ -63,7 +63,7 @@ router.get('/', async (req, res) => {
          COUNT(DISTINCT v.company_id) FILTER (WHERE v.visited_at >= ((${TODAY_SQL} - 29)::timestamp AT TIME ZONE 'Asia/Kolkata')) AS companies_visited_30d,
          COUNT(*) FILTER (WHERE v.outcome = 'quotation_requested' AND v.visited_at >= ((${TODAY_SQL} - 29)::timestamp AT TIME ZONE 'Asia/Kolkata')) AS quotation_requests_30d
        FROM visit v
-       WHERE v.status = 'completed'${statScope}`
+       WHERE TRUE${statScope}` // a visit counts from when it is started, finished or not
     ).get(...statParams);
 
     const overdueCount = await db.prepare(`SELECT COUNT(*) AS c FROM task t WHERE t.status = 'open' AND t.due_date < ${TODAY_SQL}${overdueScope}`).get(...overdueParams);

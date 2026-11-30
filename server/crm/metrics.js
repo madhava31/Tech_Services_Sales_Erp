@@ -7,7 +7,7 @@ import { STUCK_SQL } from './stuck.js';
 // YYYY-MM-DD days in India time.
 //
 // Each metric is attributed to one salesperson column, chosen deliberately:
-//  - visits, new prospects: who made the visit
+//  - visits, new prospects: who made the visit; a visit counts from when it is started, finished or not
 //  - deals opened: who opened the deal (original owner) — it stays theirs after a transfer
 //  - quotation requests, quotations sent, won/lost, pipeline: the deal's current owner
 export async function computeMetrics({ salespersonIds = null, from, to }) {
@@ -24,12 +24,12 @@ export async function computeMetrics({ salespersonIds = null, from, to }) {
   const sql = `
     SELECT
       (SELECT COUNT(*) FROM visit v
-        WHERE v.status = 'completed' AND ${inRange('v.visited_at')}${scope('v.salesperson_id')}) AS visits,
+        WHERE ${inRange('v.visited_at')}${scope('v.salesperson_id')}) AS visits,
       (SELECT COUNT(DISTINCT v.company_id) FROM visit v
-        WHERE v.status = 'completed' AND ${inRange('v.visited_at')}${scope('v.salesperson_id')}) AS companies_visited,
+        WHERE ${inRange('v.visited_at')}${scope('v.salesperson_id')}) AS companies_visited,
       (SELECT COUNT(*) FROM (
          SELECT DISTINCT ON (v.company_id) v.company_id, v.salesperson_id, v.visited_at
-         FROM visit v WHERE v.status = 'completed' ORDER BY v.company_id, v.visited_at, v.id) first_visit
+         FROM visit v ORDER BY v.company_id, v.visited_at, v.id) first_visit
         WHERE ${inRange('first_visit.visited_at')}${scope('first_visit.salesperson_id')}) AS new_prospects,
       (SELECT COUNT(*) FROM opportunity o
         WHERE ${inRange('o.created_at')}${scope('o.original_owner_salesperson_id')}) AS deals_opened,

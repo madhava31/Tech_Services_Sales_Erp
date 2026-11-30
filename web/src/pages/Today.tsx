@@ -226,10 +226,10 @@ export default function Today() {
             <Kpi
               i={0}
               white
-              label="Opportunities"
+              label="Visits"
               value={data.stats.visits_this_week}
               note="This week"
-              foot="See opportunities"
+              foot="See visits"
               to="/visits"
               chart={
                 trends && (
@@ -311,7 +311,7 @@ export default function Today() {
           <div className="ts-grid ts-row-half items-start order-2 min-[861px]:order-3">
             {data.draft_visits.length > 0 && (
               <Card style={stagger(4)}>
-                <CardHeader title="Opportunities to finish" description="Record the outcome and next step while it's fresh." />
+                <CardHeader title="Visits to finish" description="Record the outcome and next step while it's fresh." />
                 <TopOne>
                   {data.draft_visits.map((v) => (
                     <Row
@@ -441,7 +441,7 @@ export default function Today() {
 
             {data.recent_visits.length > 0 && (
               <Card style={stagger(12)}>
-                <CardHeader title="Recent opportunities" action={<Link to="/visits" className="text-sm font-medium text-brand shrink-0">All opportunities</Link>} />
+                <CardHeader title="Recent visits" action={<Link to="/visits" className="text-sm font-medium text-brand shrink-0">All visits</Link>} />
                 <TopOne>
                   {data.recent_visits.map((v) => (
                     <Row

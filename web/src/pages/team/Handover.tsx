@@ -64,7 +64,7 @@ export default function Handover() {
 
   return (
     <div className="max-w-3xl flex flex-col gap-4">
-      <PageHeader title="Hand over work" description="Move open opportunities and follow-ups to another salesperson. Closed opportunities, opportunities and history stay with the original salesperson." />
+      <PageHeader title="Hand over work" description="Move open opportunities and follow-ups to another salesperson. Closed opportunities, visits and history stay with the original salesperson." />
       {error && <Notice tone="error" onDismiss={() => setError('')}>{error}</Notice>}
       {done && (
         <Notice tone="success" onDismiss={() => setDone(null)}>
@@ -105,7 +105,7 @@ export default function Handover() {
               )}
               {preview.draft_visits > 0 && (
                 <p className="text-xs text-ink-muted">
-                  {preview.draft_visits} unfinished opportunities stay with {preview.salesperson.name}; a manager can complete them from Opportunities.
+                  {preview.draft_visits} unfinished visits stay with {preview.salesperson.name}; a manager can complete them from Visits.
                 </p>
               )}
               <Card>

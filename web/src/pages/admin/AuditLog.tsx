@@ -7,7 +7,7 @@ const RECORD_TYPES = [
   { value: 'opportunity', label: 'Opportunities' },
   { value: 'company', label: 'Companies' },
   { value: 'company_contact', label: 'Contacts' },
-  { value: 'visit', label: 'Opportunities' },
+  { value: 'visit', label: 'Visits' },
   { value: 'task', label: 'Follow-ups' },
   { value: 'requirement', label: 'Requirements' },
   { value: 'product', label: 'Products' },

@@ -330,7 +330,7 @@ function CompanyPage({ id }: { id: number }) {
       {error && <Notice tone="error" onDismiss={() => setError('')}>{error}</Notice>}
       {c.approval_status === 'pending' && (
         <div className="ts-box !bg-warnbg text-warn text-[13.5px]">
-          <b>Pending approval.</b> Opportunities can be logged now; an opportunity can be opened once a manager approves this company.{' '}
+          <b>Pending approval.</b> Visits can be logged now; an opportunity can be opened once a manager approves this company.{' '}
           {isManagingRole(user?.role) && (
             <Link to="/approvals" className="font-medium underline">
               Review it
@@ -488,7 +488,7 @@ function CompanyPage({ id }: { id: number }) {
       {panel === 'merge' && (
         <CompanyChooser
           title={`Merge ${c.name} into which company?`}
-          description="All its contacts, opportunities, follow-ups, requirements and opportunities move to the company you choose. This one is then closed. It can’t be undone from the app."
+          description="All its contacts, visits, follow-ups, requirements and opportunities move to the company you choose. This one is then closed. It can’t be undone from the app."
           exclude={c.id}
           reasonLabel="Why are they the same?"
           actionLabel={(other) => `Merge into ${other.name}`}
@@ -666,8 +666,8 @@ function CompanyPage({ id }: { id: number }) {
       )}
 
       <Card>
-        <CardHeader title="Opportunity history" />
-        {c.visits.length === 0 && <EmptyState>No opportunities recorded{user?.role === 'salesperson' ? ' by you' : ''} yet.</EmptyState>}
+        <CardHeader title="Visit history" />
+        {c.visits.length === 0 && <EmptyState>No visits recorded{user?.role === 'salesperson' ? ' by you' : ''} yet.</EmptyState>}
         <ul className="divide-y divide-dashed divide-line overflow-hidden rounded-b-card">
           {c.visits.map((v) => (
             <li key={v.id}>
