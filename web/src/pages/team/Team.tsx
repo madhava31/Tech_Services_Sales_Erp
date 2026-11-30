@@ -88,7 +88,7 @@ export default function Team() {
         <div className="ts-grid grid-cols-2 min-[1101px]:grid-cols-6">
           <Tile i={0} label="Won" value={formatMoney(t.won_value, { compact: true })} hint={`${t.deals_won} opportunities · ${t.deals_lost} lost`} tone="ok" />
           <Tile i={1} label="Pipeline" value={formatMoney(t.pipeline_value, { compact: true })} hint={`${t.open_deals} open · weighted ${formatMoney(t.weighted_pipeline, { compact: true })}`} />
-          <Tile i={2} label="Opportunities" value={t.total_deals} hint={`${t.open_deals} open · ${t.deals_opened} new`} />
+          <Tile i={2} label="Opportunities" value={t.total_deals} hint={`${t.open_deals} open · ${t.deals_opened} new · ${t.visits} visits`} />
           <Tile i={3} label="Overdue opportunities" value={t.overdue_deals} tone={t.overdue_deals ? 'danger' : undefined} hint="Past expected closing date" />
           <Tile i={4} label="Stuck opportunities" value={t.stuck_deals} tone={t.stuck_deals ? 'warn' : undefined} hint="Too long in one stage" />
           <Tile i={5} label="Overdue follow-ups" value={t.overdue_follow_ups} tone={t.overdue_follow_ups ? 'danger' : undefined} hint="Right now" />

@@ -64,7 +64,7 @@ export default function Handover() {
 
   return (
     <div className="max-w-3xl flex flex-col gap-4">
-      <PageHeader title="Hand over work" description="Move open opportunities and follow-ups to another salesperson. Closed opportunities and their history stay with the original salesperson." />
+      <PageHeader title="Hand over work" description="Move open opportunities and follow-ups to another salesperson. Closed opportunities, visits and history stay with the original salesperson." />
       {error && <Notice tone="error" onDismiss={() => setError('')}>{error}</Notice>}
       {done && (
         <Notice tone="success" onDismiss={() => setDone(null)}>

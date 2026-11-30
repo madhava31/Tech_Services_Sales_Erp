@@ -212,6 +212,8 @@ export const api = {
       salesperson_id?: number | null;
       notes?: string;
       client_uuid?: string;
+      // Saved as a finished visit in one step.
+      done?: boolean;
     }) => post<Visit>('/visits', data),
     // Keeps working without signal. Started offline, the visit waits on this device.
     start: (

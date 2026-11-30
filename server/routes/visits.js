@@ -18,9 +18,9 @@ import { contactFields, insertContact, resolveContactByPhone } from '../crm/cont
 import { assertCompanyAcceptsDeals, insertOpportunity, parseDealFields } from '../crm/deals.js';
 import { loadVisibleOpportunity } from './opportunities.js';
 
-// Mounted at /api/visits. A visit is created as a draft on arrival and completed after the
-// meeting with an outcome, the customer's requirements and the next follow-up — all in one
-// transaction, so a completed visit never exists without them.
+// Mounted at /api/visits. "Visit a company" saves a visit in one step (done: true): who was visited and a
+// note, with no result. The older two-step way (a draft, completed later with an outcome, requirements and a
+// follow-up) is still accepted, for visits queued on a phone while it was offline.
 const router = Router();
 
 export const OUTCOMES = ['interested', 'follow_up_needed', 'quotation_requested', 'not_interested', 'no_meeting'];
@@ -127,21 +127,22 @@ router.post('/', requireCrmWriter, async (req, res) => {
     const salespersonId = await resolveOwner(req.user, req.body.salesperson_id);
     const visitedAt = optionalTimestamp(req.body, 'visited_at');
     const notes = optionalText(req.body, 'notes', { max: 5000 });
+    const done = req.body.done === true;
 
     const id = await db.transaction(async () => {
       const contactId = await resolveContact(req.body, companyId, req.user.id);
       const info = await db
         .prepare(
-          `INSERT INTO visit (company_id, contact_id, salesperson_id, visited_at, notes, client_uuid, created_by)
-           VALUES (?, ?, ?, COALESCE(?::timestamptz, NOW()), ?, ?, ?) RETURNING id`
+          `INSERT INTO visit (company_id, contact_id, salesperson_id, visited_at, notes, client_uuid, created_by, status, completed_at)
+           VALUES (?, ?, ?, COALESCE(?::timestamptz, NOW()), ?, ?, ?, ?, CASE WHEN ?::boolean THEN NOW() END) RETURNING id`
         )
-        .run(companyId, contactId, salespersonId, visitedAt, notes, clientUuid, req.user.id);
+        .run(companyId, contactId, salespersonId, visitedAt, notes, clientUuid, req.user.id, done ? 'completed' : 'draft', done);
       await recordAudit({
         actorUserId: req.user.id,
         action: 'visit.created',
         entityType: 'visit',
         entityId: info.lastInsertRowid,
-        summary: `Started a visit to ${company.name}`,
+        summary: `${done ? 'Visited' : 'Started a visit to'} ${company.name}`,
       });
       return info.lastInsertRowid;
     });

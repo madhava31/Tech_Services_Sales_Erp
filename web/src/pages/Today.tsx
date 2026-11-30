@@ -195,9 +195,14 @@ export default function Today() {
         </div>
         <span className="ts-grow" />
         {writer && (
-          <Link to="/opportunities/new" className="ts-btn ts-dark justify-center max-[860px]:min-h-11 max-sm:w-full">
-            + New opportunity
-          </Link>
+          <>
+            <Link to="/visits/new" className="ts-btn ts-ghost justify-center max-[860px]:min-h-11 max-sm:w-full">
+              Visit a company
+            </Link>
+            <Link to="/opportunities/new" className="ts-btn ts-dark justify-center max-[860px]:min-h-11 max-sm:w-full">
+              + New opportunity
+            </Link>
+          </>
         )}
       </header>
 
@@ -226,22 +231,30 @@ export default function Today() {
             <Kpi
               i={0}
               white
-              label="New opportunities"
-              value={trends?.month.deals_opened ?? 0}
-              note="Last 30 days"
-              foot="See opportunities"
-              to="/opportunities"
-              chart={trends && <Spark values={trends.weeks.map((w) => w.deals_opened)} small />}
+              label="Visits"
+              value={data.stats.visits_this_week}
+              note="This week"
+              foot="See visits"
+              to="/visits"
+              chart={
+                trends && (
+                  <div className="ts-minibars" aria-hidden="true">
+                    {trends.weeks.slice(-3).map((w, n, a) => (
+                      <i key={w.label} style={{ '--h': `${8 + Math.round((w.visits / Math.max(1, ...a.map((x) => x.visits))) * 36)}px`, '--d': `${n * 80}ms` } as React.CSSProperties} />
+                    ))}
+                  </div>
+                )
+              }
             />
             <Kpi
               i={1}
               white
-              label="Opportunities won"
-              value={trends?.month.deals_won ?? 0}
+              label="Companies visited"
+              value={data.stats.companies_visited_30d}
               note="Last 30 days"
-              foot="See pipeline"
-              to="/pipeline"
-              chart={trends && <Spark values={trends.weeks.map((w) => w.deals_won)} small />}
+              foot="See companies"
+              to="/companies"
+              chart={trends && <Spark values={trends.weeks.map((w) => w.companies_visited)} small />}
             />
             <Kpi
               i={2}

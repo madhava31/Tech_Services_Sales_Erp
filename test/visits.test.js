@@ -133,9 +133,10 @@ test('drafts can be edited; future visit times are rejected', async () => {
   assert.equal(future.status, 400);
 });
 
-test('the database itself refuses a completed visit without an outcome', async () => {
+test('the database itself refuses a finished visit with no finish time, and a result on a draft', async () => {
   const visit = await startVisit(ravi.client);
-  await assert.rejects(query(`UPDATE visit SET status = 'completed', completed_at = NOW() WHERE id = $1`, [visit.id]), /visit_completion_consistent/);
+  await assert.rejects(query(`UPDATE visit SET status = 'completed' WHERE id = $1`, [visit.id]), /visit_completion_consistent/);
+  await assert.rejects(query(`UPDATE visit SET outcome = 'interested' WHERE id = $1`, [visit.id]), /visit_completion_consistent/);
 });
 
 test('office staff can read visits but not record them', async () => {
@@ -157,4 +158,19 @@ test('a visit counts as soon as it is started, before it is finished', async () 
   const now = await stats();
   assert.equal(now.visits_this_week, before.visits_this_week + 1);
   assert.equal(now.companies_visited_30d, before.companies_visited_30d + 1);
+});
+
+test('“Visit a company” saves a finished visit in one step, with no result', async () => {
+  const uuid = crypto.randomUUID();
+  const res = await ravi.client.request('POST', '/api/visits', { company_id: companyId, done: true, notes: 'Dropped the catalogue', client_uuid: uuid });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.equal(res.body.status, 'completed');
+  assert.equal(res.body.outcome, null);
+  assert.ok(res.body.completed_at);
+  const retry = await ravi.client.request('POST', '/api/visits', { company_id: companyId, done: true, client_uuid: uuid });
+  assert.equal(retry.body.id, res.body.id, 'a double tap saves it once');
+  const listed = (await ravi.client.request('GET', '/api/visits')).body.find((v) => v.id === res.body.id);
+  assert.equal(listed.notes, 'Dropped the catalogue');
+  // Without "done" it is still a draft, for visits queued offline by the older screens.
+  assert.equal((await startVisit(ravi.client)).status, 'draft');
 });

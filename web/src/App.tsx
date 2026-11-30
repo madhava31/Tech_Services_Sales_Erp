@@ -4,7 +4,8 @@ import { canRecordQuotations, canWriteCrm, isAdminRole, isManagingRole } from '.
 import Layout from './components/Layout';
 import SignIn from './pages/SignIn';
 import Today from './pages/Today';
-
+import Visits from './pages/visits/Visits';
+import VisitCompany from './pages/visits/VisitCompany';
 import NewOpportunity from './pages/pipeline/NewOpportunity';
 import Opportunities from './pages/pipeline/Opportunities';
 import Companies from './pages/companies/Companies';
@@ -50,10 +51,12 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Today />} />
-        {/* Visits are no longer used: old links land on the opportunities. */}
-        <Route path="visits/*" element={<Navigate to="/opportunities" replace />} />
+        <Route path="visits" element={<Visits />} />
+        {canWriteCrm(user.role) && <Route path="visits/new" element={<VisitCompany />} />}
         <Route path="opportunities" element={<Opportunities />} />
         {canWriteCrm(user.role) && <Route path="opportunities/new" element={<NewOpportunity />} />}
+        {/* There is no page for one visit: old links land on the list. */}
+        <Route path="visits/*" element={<Navigate to="/visits" replace />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="sync" element={<SyncStatus />} />
         <Route path="companies" element={<Companies />} />
