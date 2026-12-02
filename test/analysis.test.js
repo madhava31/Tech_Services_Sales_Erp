@@ -160,6 +160,11 @@ test('the funnel: how far deals opened in the period got, by stage', async () =>
 
   const longer = (await rep.client.request('GET', '/api/analysis/funnel?days=365')).body;
   assert.equal(longer.total, 5);
+
+  // The week: only the deal opened 5 days ago.
+  const week = (await rep.client.request('GET', '/api/analysis/funnel?days=7')).body;
+  assert.equal(week.days, 7);
+  assert.equal(week.total, 1);
 });
 
 test('funnel and forecast: a salesperson sees only their own; managers can narrow to one person', async () => {

@@ -49,6 +49,8 @@ const KINDS = {
     snapshot: (r) => ({ ...r, engineer_signature: Boolean(r.engineer_signature), customer_signature: Boolean(r.customer_signature) }),
   },
   products: {
+    // The sales manager keeps the product list too, so they may delete one that is not in use.
+    roles: ['admin', 'sales_manager'],
     table: 'product',
     noun: 'product',
     label: (r) => `${r.name} (${r.part_number})`,
@@ -86,9 +88,11 @@ const KINDS = {
 
 router.delete('/:kind/:id', async (req, res) => {
   try {
-    if (req.user.role !== 'admin') throw new HttpError(403, 'Only an admin can delete this.');
     const kind = Object.hasOwn(KINDS, req.params.kind) ? KINDS[req.params.kind] : null;
     if (!kind) throw new HttpError(404, 'Not found');
+    if (!(kind.roles ?? ['admin']).includes(req.user.role)) {
+      throw new HttpError(403, kind.roles ? 'Only an admin or sales manager can delete this.' : 'Only an admin can delete this.');
+    }
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, 'Invalid id');
 

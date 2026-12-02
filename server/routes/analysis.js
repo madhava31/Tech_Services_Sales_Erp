@@ -11,7 +11,7 @@ import { OPEN_STAGES, isOpen } from '../crm/pipeline.js';
 const router = Router();
 
 const FUNNEL_STAGES = [...OPEN_STAGES, 'won'];
-const FUNNEL_DAYS = [30, 90, 180, 365];
+const FUNNEL_DAYS = [7, 30, 90, 180, 365];
 
 function dealFilter(req, params) {
   let where = scopeFilter(req.user, 'o.owner_salesperson_id', params);

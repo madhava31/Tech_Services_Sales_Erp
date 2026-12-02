@@ -232,6 +232,7 @@ function CompanyPage({ id }: { id: number }) {
 
   if (company.error) return <Notice tone="error">{company.error}</Notice>;
   if (!c) return <LoadingCard />;
+  const canDeleteCompany = writer && (managing || c.created_by === user?.id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -270,6 +271,18 @@ function CompanyPage({ id }: { id: number }) {
         {managing && !editing && (
           <Button variant="secondary" onClick={startEditing} className="shrink-0 max-[860px]:min-h-11">
             Edit details
+          </Button>
+        )}
+        {canDeleteCompany && !c.deletion_request && !deleting && (
+          <Button
+            variant="ghost"
+            className="shrink-0 text-danger max-[860px]:min-h-11"
+            onClick={() => {
+              setDeleting(true);
+              setTimeout(() => document.getElementById('delete-company')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+            }}
+          >
+            {managing ? 'Delete company' : 'Ask to delete'}
           </Button>
         )}
         {writer && c.approval_status !== 'rejected' && (
@@ -409,9 +422,10 @@ function CompanyPage({ id }: { id: number }) {
             </Link>
           )}
         </div>
-      ) : writer && (managing || c.created_by === user?.id) ? (
+      ) : canDeleteCompany ? (
         deleting ? (
           <form
+            id="delete-company"
             className="ts-box flex flex-col gap-3"
             onSubmit={async (e) => {
               e.preventDefault();
@@ -466,7 +480,7 @@ function CompanyPage({ id }: { id: number }) {
           </form>
         ) : (
           <div>
-            <Button size="sm" variant="ghost" onClick={() => setDeleting(true)}>
+            <Button size="sm" variant="ghost" className="text-danger" onClick={() => setDeleting(true)}>
               {managing ? 'Delete company…' : 'Ask to delete this company…'}
             </Button>
           </div>

@@ -77,3 +77,17 @@ test('a catalogue entry in use stays; an unused one goes', async () => {
   assert.equal((await del(admin, 'oems', oem.id)).status, 200);
   assert.equal((await del(admin, 'market-segments', segment.id)).status, 200);
 });
+
+test('a sales manager may delete an unused product, but nothing else; a salesperson may not', async () => {
+  const [oem] = await query(`INSERT INTO oem (name) VALUES ('Product Make') RETURNING id`);
+  const make = async (part) => (await query(`INSERT INTO product (part_number, name, oem_id, category, is_active) VALUES ($1, $1, $2, 'Balances', TRUE) RETURNING id`, [part, oem.id]))[0];
+  const first = await make('MGR-1');
+  const second = await make('MGR-2');
+  assert.equal((await del(ravi.client, 'products', first.id)).status, 403);
+  assert.equal((await del(manager, 'products', first.id)).status, 200);
+  assert.equal(await exists('product', first.id), false);
+  assert.equal((await query(`SELECT COUNT(*)::int AS n FROM audit_log WHERE action = 'product.deleted' AND entity_id = $1`, [first.id]))[0].n, 1);
+  // Anything else stays with the admin.
+  assert.equal((await del(manager, 'oems', oem.id)).status, 403);
+  assert.equal((await del(admin, 'products', second.id)).status, 200);
+});

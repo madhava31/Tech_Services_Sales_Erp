@@ -212,14 +212,18 @@ export function ProductDetail() {
         )}
       </header>
       {error && <Notice tone="error" onDismiss={() => setError('')}>{error}</Notice>}
-      {canManage && !editing && (
+      {(canManage || user?.role === 'sales_manager') && !editing && (
         <div className="flex gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
-            Edit
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setActive(!product.is_active)}>
-            {product.is_active ? 'Deactivate' : 'Reactivate'}
-          </Button>
+          {canManage && (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setActive(!product.is_active)}>
+                {product.is_active ? 'Deactivate' : 'Reactivate'}
+              </Button>
+            </>
+          )}
           <AdminDelete kind="products" id={product.id} what={`the product ${product.name}`} onDeleted={() => navigate('/products', { replace: true })} />
         </div>
       )}

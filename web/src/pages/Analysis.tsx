@@ -6,6 +6,7 @@ import { STAGE_LABELS, formatDate, formatMoney } from '../lib/labels';
 import { Card, CardHeader, EmptyState, Notice, OverdueBadge, PHONE_TOUCH, PageHeader, SkeletonRows, stagger } from '../components/ui';
 
 const FUNNEL_PERIODS = [
+  [7, '7 days'],
   [30, '30 days'],
   [90, '3 months'],
   [180, '6 months'],

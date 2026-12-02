@@ -8,7 +8,9 @@ export default function AdminDelete({ kind, id, what, onDeleted }: { kind: Admin
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (user?.role !== 'admin' || id <= 0) return null;
+  // Products are also the sales manager's to delete; everything else is the admin's.
+  const allowed = kind === 'products' ? user?.role === 'admin' || user?.role === 'sales_manager' : user?.role === 'admin';
+  if (!allowed || id <= 0) return null;
 
   async function remove() {
     if (!(await askConfirm(`Delete ${what}? This can’t be undone.`, 'Delete'))) return;
