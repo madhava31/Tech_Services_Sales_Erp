@@ -92,14 +92,10 @@ export default function Opportunities() {
 
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
-    // In ID order: TS-AK-0004, TS-AK-0005, ... (by the salesperson's letters, then the number).
+    // Newest first: the latest opportunity is on top.
     const mine = (rows ?? [])
       .filter((d) => ownerId === '' || d.owner_salesperson_id === ownerId)
-      .sort((a, b) => {
-        const [, pa = '', na = '0'] = a.code.split('-');
-        const [, pb = '', nb = '0'] = b.code.split('-');
-        return pa.localeCompare(pb) || Number(na) - Number(nb);
-      });
+      .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
     if (!term) return mine;
     // The ID matches with or without its dashes: "tsg12" finds TS-G-0012.
     const compact = term.replace(/[^a-z0-9]/g, '');
