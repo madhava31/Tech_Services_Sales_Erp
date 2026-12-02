@@ -235,6 +235,7 @@ export default function Opportunities() {
                     <th>Company</th>
                     <th>Stage</th>
                     <th className="ts-r">Value</th>
+                    <th>Created</th>
                     <th>{view === 'open' ? 'Closing date' : 'Closed'}</th>
                     {teamView && <th>Owner</th>}
                     <th className="ts-r"></th>
@@ -258,6 +259,7 @@ export default function Opportunities() {
                         </div>
                       </td>
                       <td className="ts-r">{value(d)}</td>
+                      <td className="ts-muted whitespace-nowrap">{formatDate(d.created_at)}</td>
                       <td className={d.is_overdue ? 'text-danger' : 'ts-muted'}>
                         {view === 'open' ? (d.expected_close_date ? formatDate(d.expected_close_date) : '—') : d.closed_at ? formatDate(d.closed_at) : '—'}
                       </td>
@@ -280,7 +282,7 @@ export default function Opportunities() {
                   <div className="min-w-0">
                     <div className="ts-nm !whitespace-normal">{d.title}</div>
                     <div className="ts-sub truncate">
-                      <span className="tabular-nums">{d.code}</span> · {d.company_name}
+                      <span className="tabular-nums">{d.code}</span> · {d.company_name} · {formatDate(d.created_at)}
                       {teamView && ` · ${d.owner_name}`}
                       {view === 'open' && d.expected_close_date && ` · ${formatDate(d.expected_close_date)}`}
                     </div>
