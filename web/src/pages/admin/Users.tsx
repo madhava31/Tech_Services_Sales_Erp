@@ -47,7 +47,8 @@ function AssignmentFields({
         value={value.manager_user_id ?? ''}
         onChange={(e) => onChange({ ...value, manager_user_id: e.target.value ? Number(e.target.value) : null })}
       >
-        <option value="">None</option>
+        {/* Not picking one person means everyone above: approvals already go to every admin and manager. */}
+        <option value="">{isAdminRole(value.role) ? 'None' : 'All'}</option>
         {managers.map((m) => (
           <option key={m.id} value={m.id}>
             {m.username} — {roleLabel(m.role)}
@@ -173,7 +174,7 @@ export default function Users() {
                       </div>
                       <div className="text-xs text-ink-muted mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
                         {u.salesperson_name && <span>Salesperson: {u.salesperson_name}</span>}
-                        {u.manager_username && <span>Reports to: {u.manager_username}</span>}
+                        {u.manager_username ? <span>Reports to: {u.manager_username}</span> : !isAdminRole(u.role) && <span>Reports to: All</span>}
                         {u.is_active && u.role === 'salesperson' && <span>{lastSignIn(u)}</span>}
                         {u.deactivated_at && <span>Deactivated {new Date(u.deactivated_at).toLocaleDateString('en-IN')}</span>}
                       </div>
