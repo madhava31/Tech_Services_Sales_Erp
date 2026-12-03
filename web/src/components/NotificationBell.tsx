@@ -49,14 +49,17 @@ export default function NotificationBell({ unread }: { unread: number }) {
           {!failed &&
             list?.items.map((n) => (
               <DropdownMenuItem key={n.id} className="ts-mi !block !whitespace-normal !rounded-none !px-4 !py-3 border-b border-dashed border-line2 last:border-b-0" onSelect={() => navigate(n.url)}>
-                <span className={`block text-sm ${n.read_at ? '' : 'font-medium'}`}>{n.title}</span>
-                <span className="block text-sm text-ink-muted">{n.body}</span>
-                <span className="block text-xs text-subtle mt-0.5">{formatDateTime(n.created_at)}</span>
+                {/* One block across the row: .ts-mi is a two-column grid, which put title, message and date side by side. */}
+                <span className="col-span-2 block min-w-0">
+                  <span className={`block text-sm ${n.read_at ? '' : 'font-medium'}`}>{n.title}</span>
+                  <span className="block text-sm text-ink-muted">{n.body}</span>
+                  <span className="block text-xs text-subtle mt-0.5">{formatDateTime(n.created_at)}</span>
+                </span>
               </DropdownMenuItem>
             ))}
         </div>
         <DropdownMenuItem className="ts-mi !block !rounded-none !px-4 !py-3 text-center text-sm font-medium border-t border-dashed border-line2" onSelect={() => navigate('/notifications')}>
-          See all, and reminders on this phone
+          <span className="col-span-2">See all, and reminders on this phone</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

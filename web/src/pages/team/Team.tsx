@@ -114,6 +114,9 @@ export default function Team() {
                     <b className="text-ink">{p.metrics.deals_opened}</b> new ({days}d)
                   </span>
                   <span>
+                    <b className="text-ink">{p.metrics.visits}</b> {p.metrics.visits === 1 ? 'visit' : 'visits'} ({days}d)
+                  </span>
+                  <span>
                     <b className="text-ink">{p.metrics.deals_won}</b> won · {formatMoney(p.metrics.won_value, { compact: true })}
                   </span>
                   <span>
@@ -150,6 +153,7 @@ export default function Team() {
                   {[
                     ['Opportunities', false],
                     ['New', true],
+                    ['Visits', true],
                     ['Open', false],
                     ['Pipeline', false],
                     ['Weighted', false],
@@ -176,6 +180,7 @@ export default function Team() {
                     </td>
                     <td className="ts-r">{p.metrics.total_deals}</td>
                     <td className="ts-r">{p.metrics.deals_opened}</td>
+                    <td className="ts-r">{p.metrics.visits}</td>
                     <td className="ts-r">{p.metrics.open_deals}</td>
                     <td className="ts-r">{formatMoney(p.metrics.pipeline_value, { compact: true })}</td>
                     <td className="ts-r">{formatMoney(p.metrics.weighted_pipeline, { compact: true })}</td>
@@ -195,6 +200,7 @@ export default function Team() {
                     <td>Team</td>
                     <td className="ts-r">{t.total_deals}</td>
                     <td className="ts-r">{t.deals_opened}</td>
+                    <td className="ts-r">{t.visits}</td>
                     <td className="ts-r">{t.open_deals}</td>
                     <td className="ts-r">{formatMoney(t.pipeline_value, { compact: true })}</td>
                     <td className="ts-r">{formatMoney(t.weighted_pipeline, { compact: true })}</td>
