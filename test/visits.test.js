@@ -204,3 +204,34 @@ test('only an admin deletes a visit; what was captured in it stays', async () =>
   assert.equal((await query(`SELECT COUNT(*)::int AS n FROM audit_log WHERE action = 'visit.deleted' AND entity_id = $1`, [visit.id]))[0].n, 1);
   assert.equal((await admin.request('DELETE', `/api/visits/${visit.id}`)).status, 404);
 });
+
+test('only an admin edits a finished visit, and only an admin changes whose it is', async () => {
+  const admin = createClient(server.baseUrl);
+  await login(admin, 'chief');
+  const done = (await ravi.client.request('POST', '/api/visits', { company_id: companyId, done: true, notes: 'Wrong note' })).body;
+  assert.equal(done.status, 'completed');
+
+  // Others cannot change a finished visit, or hand a visit to someone else.
+  assert.equal((await ravi.client.request('PUT', `/api/visits/${done.id}`, { notes: 'Mine' })).status, 409);
+  assert.equal((await manager.request('PUT', `/api/visits/${done.id}`, { notes: 'Theirs' })).status, 409);
+  const draft = await startVisit(ravi.client);
+  assert.equal((await ravi.client.request('PUT', `/api/visits/${draft.id}`, { salesperson_id: priya.salespersonId })).status, 403);
+
+  // The admin corrects the note and the time, and moves it to Priya.
+  const when = new Date(Date.now() - 3 * 86400000).toISOString();
+  const res = await admin.request('PUT', `/api/visits/${done.id}`, { notes: 'Met the lab head', visited_at: when, salesperson_id: priya.salespersonId });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.notes, 'Met the lab head');
+  assert.equal(res.body.salesperson_id, priya.salespersonId);
+  assert.equal(res.body.status, 'completed', 'still a finished visit');
+  assert.equal(new Date(res.body.visited_at).toISOString(), when);
+  assert.equal((await priya.client.request('GET', `/api/visits/${done.id}`)).status, 200, 'Priya sees it now');
+  assert.equal((await ravi.client.request('GET', `/api/visits/${done.id}`)).status, 404, 'Ravi no longer does');
+  const [audit] = await query(`SELECT before, after FROM audit_log WHERE action = 'visit.updated' AND entity_id = $1 ORDER BY id DESC LIMIT 1`, [done.id]);
+  assert.equal(audit.before.notes, 'Wrong note');
+  assert.equal(audit.after.salesperson_id, priya.salespersonId);
+
+  // A bad salesperson, or a time in the future, is refused.
+  assert.equal((await admin.request('PUT', `/api/visits/${done.id}`, { salesperson_id: 999999 })).status, 400);
+  assert.equal((await admin.request('PUT', `/api/visits/${done.id}`, { visited_at: '2099-01-01T10:00:00Z' })).status, 400);
+});

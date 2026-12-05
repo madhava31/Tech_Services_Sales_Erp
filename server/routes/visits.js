@@ -157,9 +157,19 @@ router.post('/', requireCrmWriter, async (req, res) => {
 router.put('/:id', requireCrmWriter, async (req, res) => {
   try {
     const visit = await loadVisibleVisit(req.user, Number(req.params.id));
-    if (visit.status !== 'draft') throw new HttpError(409, 'Completed visits cannot be changed.');
+    // An admin may correct any visit, finished or not, and whose it is. Everyone else only an unfinished one.
+    const admin = req.user.role === 'admin';
+    if (visit.status !== 'draft' && !admin) throw new HttpError(409, 'Completed visits cannot be changed.');
     const notes = req.body.notes !== undefined ? optionalText(req.body, 'notes', { max: 5000 }) : visit.notes;
     const visitedAt = req.body.visited_at !== undefined ? optionalTimestamp(req.body, 'visited_at') ?? visit.visited_at : visit.visited_at;
+    let salespersonId = visit.salesperson_id;
+    if (req.body.salesperson_id !== undefined) {
+      if (!admin) throw new HttpError(403, 'Only an admin can change whose visit it is.');
+      salespersonId = optionalId(req.body, 'salesperson_id');
+      if (!salespersonId || !(await db.prepare(`SELECT id FROM salesperson WHERE id = ?`).get(salespersonId))) {
+        throw new HttpError(400, 'Choose a salesperson.');
+      }
+    }
 
     await db.transaction(async () => {
       const contactId =
@@ -167,16 +177,16 @@ router.put('/:id', requireCrmWriter, async (req, res) => {
           ? await resolveContact(req.body, visit.company_id, req.user.id)
           : visit.contact_id;
       await db
-        .prepare(`UPDATE visit SET contact_id = ?, visited_at = ?, notes = ?, updated_at = NOW() WHERE id = ? AND status = 'draft'`)
-        .run(contactId, visitedAt, notes, visit.id);
+        .prepare(`UPDATE visit SET contact_id = ?, visited_at = ?, notes = ?, salesperson_id = ?, updated_at = NOW() WHERE id = ?`)
+        .run(contactId, visitedAt, notes, salespersonId, visit.id);
       await recordAudit({
         actorUserId: req.user.id,
         action: 'visit.updated',
         entityType: 'visit',
         entityId: visit.id,
-        summary: `Updated the unfinished visit to ${visit.company_name}`,
-        before: { contact_id: visit.contact_id, notes: visit.notes },
-        after: { contact_id: contactId, notes },
+        summary: `Updated the ${visit.status === 'draft' ? 'unfinished ' : ''}visit to ${visit.company_name}`,
+        before: { contact_id: visit.contact_id, visited_at: visit.visited_at, notes: visit.notes, salesperson_id: visit.salesperson_id },
+        after: { contact_id: contactId, visited_at: visitedAt, notes, salesperson_id: salespersonId },
       });
     });
     res.json(await loadVisibleVisit(req.user, visit.id));

@@ -209,6 +209,8 @@ export const api = {
     get: (id: number) => request<VisitDetail>(`/visits/${id}`),
     // Admin only.
     remove: (id: number) => request<{ deleted: boolean }>(`/visits/${id}`, { method: 'DELETE' }),
+    // An admin can change any visit; others only an unfinished one, and never the salesperson.
+    update: (id: number, data: { visited_at?: string; contact_id?: number | null; salesperson_id?: number; notes?: string }) => put<Visit>(`/visits/${id}`, data),
     create: (data: {
       company_id: number;
       contact_id?: number | null;
@@ -240,7 +242,6 @@ export const api = {
         meta: 'uuid' in target ? { kind: 'visit.complete', uuid: target.uuid } : { kind: 'visit.complete', visitId: target.id },
         queueOnly: 'uuid' in target,
       }),
-    update: (id: number, data: { notes?: string | null; contact_id?: number | null }) => put<Visit>(`/visits/${id}`, data),
     complete: (
       id: number,
       data: {
