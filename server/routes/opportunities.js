@@ -490,7 +490,10 @@ const names = (list) => list.map((item) => item.name).sort().join(', ');
 router.put('/:id', requireCrmWriter, async (req, res) => {
   try {
     const opp = await loadVisibleOpportunity(req.user, Number(req.params.id));
-    if (!isOpen(opp.stage)) throw new HttpError(409, 'Closed opportunities cannot be edited. Reopen it first.');
+    // A closed (won or lost) opportunity can be corrected by an admin only. Its result and win probability
+    // (100 or 0) stay as they are; everything else on the form can change.
+    const closed = !isOpen(opp.stage);
+    if (closed && req.user.role !== 'admin') throw new HttpError(409, 'Closed opportunities cannot be edited. Reopen it first.');
     const currentProducts = opp.products.map((p) => p.id);
     const currentSegments = opp.segments.map((s) => s.id);
     const currentOems = opp.oems.map((o) => o.id);
@@ -514,6 +517,11 @@ router.put('/:id', requireCrmWriter, async (req, res) => {
       ...req.body,
     };
     if (requestedOems) merged.oem_ids = requestedOems;
+    if (closed) {
+      // Checked like any other, but never written: the database requires 100 for won and 0 for lost.
+      merged.probability = 25;
+      merged.probability_reason = opp.probability_reason;
+    }
     const fields = await parseDealFields(merged, { companyId: opp.company_id, keepOemIds: currentOems, keepProductIds: currentProducts, keepSegmentIds: currentSegments });
 
     await db.transaction(async () => {
@@ -524,7 +532,7 @@ router.put('/:id', requireCrmWriter, async (req, res) => {
                                   notes = ?, competitor = ?, competitor_note = ?, contact_id = ?, updated_at = NOW()
            WHERE id = ?`
         )
-        .run(fields.title, fields.estimated_value, fields.expected_close_date, fields.probability, fields.probability_reason, fields.tender, fields.notes, fields.competitor, fields.competitor_note, contactId, opp.id);
+        .run(fields.title, fields.estimated_value, fields.expected_close_date, closed ? opp.probability : fields.probability, closed ? opp.probability_reason : fields.probability_reason, fields.tender, fields.notes, fields.competitor, fields.competitor_note, contactId, opp.id);
       await replaceDealLinks(opp.id, fields);
 
       const updated = await loadVisibleOpportunity(req.user, opp.id);

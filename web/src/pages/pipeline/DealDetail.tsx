@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, DealInput, ErpQuotation, LostReason, OpportunityDetail, QuotationStatus, Stage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { askConfirm } from '../../lib/confirm';
@@ -32,7 +32,9 @@ export default function DealDetail() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const deal = useLoad<OpportunityDetail | null>(() => api.opportunities.get(id), null);
-  const [panel, setPanel] = useState<Panel>(null);
+  // The list's "Edit" link for an admin opens this page with the edit form already showing.
+  const [search] = useSearchParams();
+  const [panel, setPanel] = useState<Panel>(search.get('edit') && user?.role === 'admin' ? 'edit' : null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -229,11 +231,18 @@ export default function DealDetail() {
               )}
             </>
           ) : (
-            isManagingRole(user?.role) && (
-              <Button size="sm" variant="secondary" onClick={() => setPanel('reopen')}>
-                Reopen opportunity
-              </Button>
-            )
+            <>
+              {isManagingRole(user?.role) && (
+                <Button size="sm" variant="secondary" onClick={() => setPanel('reopen')}>
+                  Reopen opportunity
+                </Button>
+              )}
+              {user?.role === 'admin' && (
+                <Button size="sm" variant="ghost" onClick={() => setPanel('edit')}>
+                  Edit details
+                </Button>
+              )}
+            </>
           )}
         </div>
       )}
@@ -596,7 +605,7 @@ function EditForm({ deal, busy, onCancel, onSubmit }: { deal: OpportunityDetail;
         onSubmit(draftToInput(form));
       }}
     >
-      <DealFields companyId={deal.company_id} value={form} onChange={(patch) => setForm({ ...form, ...patch })} keep={deal} />
+      <DealFields companyId={deal.company_id} value={form} onChange={(patch) => setForm({ ...form, ...patch })} keep={deal} hideProbability={Boolean(deal.closed_at)} />
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={busy || !dealDraftComplete(form)}>
           Save

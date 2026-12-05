@@ -406,8 +406,11 @@ export default function DealFields({
   keep,
   withStage = false,
   knownContacts,
+  hideProbability = false,
 }: {
   companyId: number;
+  // A closed opportunity's probability is fixed (100 won, 0 lost), so an admin correcting one doesn't see it.
+  hideProbability?: boolean;
   // The company's contacts when the page already has them: used at once, and kept up to date with the page.
   knownContacts?: Contact[];
   value: DealDraft;
@@ -799,7 +802,7 @@ export default function DealFields({
         </>
       )}
 
-      {!closed && (
+      {!closed && !hideProbability && (
         <>
           <Segmented label="Win probability" options={WIN_PROBABILITIES.map((p) => ({ value: p, label: `${p}%` }))} value={value.probability} onChange={(probability) => onChange({ probability })} />
           <TextField

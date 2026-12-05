@@ -179,3 +179,25 @@ test('company page lists only the deals the user may see', async () => {
   const managersView = await manager.request('GET', `/api/companies/${companyId}`);
   assert.ok(managersView.body.opportunities.some((o) => o.owner_name === 'Priya'));
 });
+
+test('an admin can correct a closed opportunity; its result stays; nobody else can', async () => {
+  await createUser('boss', 'admin');
+  const admin = createClient(server.baseUrl);
+  await login(admin, 'boss');
+  const deal = await openDeal(ravi.client);
+  assert.equal((await ravi.client.request('POST', `/api/opportunities/${deal.id}/stage`, { stage: 'won', won_value: 475000, close_reason: 'PO received' })).status, 200);
+
+  assert.equal((await ravi.client.request('PUT', `/api/opportunities/${deal.id}`, { title: 'Mine' })).status, 409);
+  assert.equal((await manager.request('PUT', `/api/opportunities/${deal.id}`, { title: 'Theirs' })).status, 409);
+
+  // The form sends the win probability it shows; for a closed deal it is ignored.
+  const res = await admin.request('PUT', `/api/opportunities/${deal.id}`, { title: 'Corrected name', estimated_value: 520000, notes: 'Fixed by admin', probability: 50 });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.title, 'Corrected name');
+  assert.equal(Number(res.body.estimated_value), 520000);
+  assert.equal(res.body.stage, 'won', 'still won');
+  assert.equal(res.body.probability, 100, 'the probability of a won deal stays 100');
+  assert.equal(Number(res.body.won_value), 475000);
+  assert.ok(res.body.closed_at);
+  assert.ok((await query(`SELECT 1 FROM audit_log WHERE action = 'opportunity.updated' AND entity_id = $1`, [deal.id])).length >= 1);
+});

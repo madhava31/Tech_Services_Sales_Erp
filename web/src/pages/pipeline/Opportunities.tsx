@@ -260,7 +260,12 @@ export default function Opportunities() {
                         {view === 'open' ? (d.expected_close_date ? formatDate(d.expected_close_date) : '—') : d.closed_at ? formatDate(d.closed_at) : '—'}
                       </td>
                       {teamView && <td className="ts-muted">{d.owner_name}</td>}
-                      <td className="ts-r">
+                      <td className="ts-r whitespace-nowrap">
+                        {user?.role === 'admin' && (
+                          <Link to={`/pipeline/${d.id}?edit=1`} className="ts-lnk mr-3">
+                            Edit
+                          </Link>
+                        )}
                         {canDelete(d) && (
                           <button type="button" className="ts-lnk text-danger disabled:opacity-60" disabled={deleting !== null} onClick={() => void deleteDeal(d)}>
                             {deleting === d.id ? 'Deleting…' : 'Delete'}
