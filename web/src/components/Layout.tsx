@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { KeyRoundIcon, LogOutIcon, PlusIcon } from 'lucide-react';
+import { KeyRoundIcon, LogOutIcon, MapPinIcon, PlusIcon } from 'lucide-react';
 import companyLogo from '../assets/brand/technicon-logo.png';
 import { syncOutbox, useOutbox } from '../lib/outbox';
 import { useAuth } from '../lib/auth';
@@ -97,6 +97,11 @@ export default function Layout() {
         <TopNav role={user?.role} />
         <div className="ts-acts">
           <UniversalSearch />
+          {canLogVisit && (
+            <Link to="/visits/new" className="ts-iconbtn" title="Visit a company" aria-label="Visit a company">
+              <MapPinIcon aria-hidden="true" />
+            </Link>
+          )}
           {canLogVisit && (
             <Link to="/opportunities/new" className="ts-newq" title="New opportunity (press N)" aria-label="New opportunity">
               <PlusIcon aria-hidden="true" />
