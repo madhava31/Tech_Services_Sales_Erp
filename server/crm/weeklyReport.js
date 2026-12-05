@@ -23,6 +23,43 @@ export async function lastFinishedWeek() {
     .get();
 }
 
+// ---------- weeks of a financial year (1 April to 31 March) ----------
+
+const addDays = (date, n) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+// The Monday of the week a date falls in.
+export const mondayOf = (date) => addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+// The year a financial year starts in: Jan–Mar belong to the year before.
+export const fyOf = (date) => Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) < 4 ? 1 : 0);
+
+export async function todayIndia() {
+  return (await db.prepare(`SELECT ${TODAY_SQL}::text AS d`).get()).d;
+}
+
+// Every Monday-to-Sunday week of the financial year up to the week running now, newest first. The year
+// starts with the week that has 1 April in it and ends with the week before next year's first, so each
+// week belongs to exactly one year.
+export function fyWeeks(fy, today) {
+  const first = mondayOf(`${fy}-04-01`);
+  const nextFirst = mondayOf(`${fy + 1}-04-01`);
+  const weeks = [];
+  for (let start = first; start < nextFirst && start <= today; start = addDays(start, 7)) {
+    weeks.push({ week_start: start, week_end: addDays(start, 6), in_progress: addDays(start, 6) >= today });
+  }
+  return weeks.reverse();
+}
+
+// The figures for any week: the saved Monday report when there is one, otherwise worked out now.
+export async function weekReport(weekStart) {
+  const saved = await db.prepare(`SELECT * FROM weekly_report WHERE week_start = ?`).get(weekStart);
+  if (saved) return { ...saved, live: false };
+  const week = { from_date: weekStart, to_date: addDays(weekStart, 6), prev_from: addDays(weekStart, -7), prev_to: addDays(weekStart, -1) };
+  return { id: null, week_start: week.from_date, week_end: week.to_date, emailed_at: null, email_error: null, data: await buildReportData(week), live: true };
+}
+
 export async function buildReportData({ from_date: from, to_date: to, prev_from: prevFrom, prev_to: prevTo }) {
   const totals = await computeMetrics({ salespersonIds: null, from, to });
   const previous = await computeMetrics({ salespersonIds: null, from: prevFrom, to: prevTo });

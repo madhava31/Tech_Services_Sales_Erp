@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ReportRecipient, ReportSummary, WeeklyReport, api } from '../../lib/api';
+import { ReportRecipient, ReportWeek, WeeklyReport, api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/labels';
-import { isAdminRole, isManagingRole } from '../../lib/roles';
-import { Badge, Button, Card, CardHeader, EmptyState, Notice, PageHeader, TextField, Tile as BaseTile } from '../../components/ui';
+import { isAdminRole } from '../../lib/roles';
+import { Badge, Button, Card, CardHeader, LoadingCard, Notice, PageHeader, TextField, Tile as BaseTile } from '../../components/ui';
 
 function change(now: number, before: number, format: (n: number) => string) {
   if (now === before) return 'Same as the week before';
@@ -100,56 +100,71 @@ function EmailList() {
   );
 }
 
-// Last week at a glance: made automatically each Monday morning, and kept.
+const fyLabel = (fy: number) => `FY ${fy}–${String(fy + 1).slice(2)}`;
+const monthOf = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+
+// Weeks grouped under the month their Monday falls in, newest month first.
+function byMonth(weeks: ReportWeek[]) {
+  const groups: { month: string; weeks: ReportWeek[] }[] = [];
+  for (const w of weeks) {
+    const month = monthOf(w.week_start);
+    if (groups[groups.length - 1]?.month !== month) groups.push({ month, weeks: [] });
+    groups[groups.length - 1].weeks.push(w);
+  }
+  return groups;
+}
+
+// Any week of the financial year: the report made that Monday when there is one, otherwise worked out now.
 export default function WeeklyReports() {
   const { user } = useAuth();
-  const [list, setList] = useState<ReportSummary[] | null>(null);
+  const [fy, setFy] = useState<number | undefined>(undefined);
+  const [fys, setFys] = useState<number[]>([]);
+  const [weeks, setWeeks] = useState<ReportWeek[] | null>(null);
   const [emailConfigured, setEmailConfigured] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [report, setReport] = useState<WeeklyReport | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function loadList() {
-    const result = await api.reports.list();
-    setList(result.reports);
-    setEmailConfigured(result.email_configured);
-    setSelected((current) => current ?? result.reports[0]?.id ?? null);
-  }
-
   useEffect(() => {
-    loadList().catch((err) => setError(err.message));
+    api.reports
+      .list()
+      .then((r) => setEmailConfigured(r.email_configured))
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
-    if (!selected) return;
-    setReport(null);
-    api.reports.get(selected).then(setReport).catch((err) => setError(err.message));
-  }, [selected]);
+    api.reports
+      .weeks(fy)
+      .then((r) => {
+        setFys(r.fys);
+        setWeeks(r.weeks);
+        // The last finished week, or the week running now when the year has only that.
+        setSelected((r.weeks.find((w) => !w.in_progress) ?? r.weeks[0])?.week_start ?? null);
+      })
+      .catch((err) => setError(err.message));
+  }, [fy]);
 
-  async function generate() {
-    setBusy(true);
-    setError('');
-    try {
-      await api.reports.generate();
-      await loadList();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not make the report.');
-    } finally {
-      setBusy(false);
-    }
+  async function loadReport(start: string) {
+    setReport(null);
+    setReport(await api.reports.week(start));
   }
 
-  async function sendEmail() {
+  useEffect(() => {
     if (!selected) return;
+    loadReport(selected).catch((err) => setError(err.message));
+  }, [selected]);
+
+  async function sendEmail() {
+    if (!report?.id || !selected) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const result = await api.reports.email(selected);
+      const result = await api.reports.email(report.id);
       setNotice(`Sent to ${result.sent} address${result.sent === 1 ? '' : 'es'}.`);
-      await loadList();
+      await loadReport(selected);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send the email.');
     } finally {
@@ -160,51 +175,58 @@ export default function WeeklyReports() {
   const d = report?.data;
   const t = d?.totals;
   const p = d?.previous;
-  const summary = list?.find((r) => r.id === selected);
+  const week = weeks?.find((w) => w.week_start === selected);
 
   return (
     <div className="flex flex-col gap-5 max-w-4xl">
-      <PageHeader title="Weekly report" description="Made each Monday morning for the week before. The figures are kept as they stood that day." />
+      <PageHeader title="Weekly report" description="Every week of the financial year. A report is saved each Monday morning for the week before, with the figures as they stood that day." />
       {error && <Notice tone="error" onDismiss={() => setError('')}>{error}</Notice>}
       {notice && <Notice tone="success" onDismiss={() => setNotice('')}>{notice}</Notice>}
 
-      {list?.length === 0 && (
-        <Card>
-          <EmptyState>The first report arrives next Monday morning.</EmptyState>
-          {isManagingRole(user?.role) && (
-            <div className="pb-5 text-center">
-              <Button disabled={busy} onClick={generate}>
-                Make last week’s now
-              </Button>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {list && list.length > 0 && (
+      {weeks && (
         <div className="ts-toolbar !mb-0 print:!hidden">
-          <select aria-label="Week" className="ts-fi ts-sel max-[860px]:!h-11" value={selected ?? ''} onChange={(e) => setSelected(Number(e.target.value))}>
-            {list.map((r) => (
-              <option key={r.id} value={r.id}>
-                {formatDate(r.week_start)} to {formatDate(r.week_end)}
-              </option>
+          {fys.length > 1 && (
+            <select aria-label="Financial year" className="ts-fi ts-sel max-[860px]:!h-11" value={fy ?? fys[0]} onChange={(e) => setFy(Number(e.target.value))}>
+              {fys.map((y) => (
+                <option key={y} value={y}>
+                  {fyLabel(y)}
+                </option>
+              ))}
+            </select>
+          )}
+          <select aria-label="Week" className="ts-fi ts-sel max-[860px]:!h-11" value={selected ?? ''} onChange={(e) => setSelected(e.target.value)}>
+            {byMonth(weeks).map((g) => (
+              <optgroup key={g.month} label={g.month}>
+                {g.weeks.map((w) => (
+                  <option key={w.week_start} value={w.week_start}>
+                    {formatDate(w.week_start)} to {formatDate(w.week_end)}
+                    {w.in_progress ? ' (this week, so far)' : ''}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
           <Button variant="secondary" onClick={() => window.print()}>
             Print or save as PDF
           </Button>
-          {isAdminRole(user?.role) && emailConfigured && (
+          {isAdminRole(user?.role) && emailConfigured && report?.id && (
             <Button variant="secondary" disabled={busy} onClick={sendEmail}>
               Email it now
             </Button>
           )}
         </div>
       )}
+      {fys.length === 1 && <p className="text-xs text-subtle -mt-3 print:hidden">{fyLabel(fys[0])}, 1 April to 31 March</p>}
 
-      {summary?.email_error && (
-        <Notice tone="error">The email didn’t send: {summary.email_error}</Notice>
+      {report?.live && (
+        <p className="text-[13.5px] text-ink-muted -mt-2">
+          {week?.in_progress ? 'This week isn’t over yet, so these are the figures so far.' : 'No report was saved for this week, so these figures are worked out now.'} The
+          week’s results are exact; “where things stand” shows today.
+        </p>
       )}
-      {summary?.emailed_at && <p className="text-xs text-subtle -mt-2 print:hidden">Emailed {formatDateTime(summary.emailed_at)}</p>}
+      {report?.email_error && <Notice tone="error">The email didn’t send: {report.email_error}</Notice>}
+      {report?.emailed_at && <p className="text-xs text-subtle -mt-2 print:hidden">Emailed {formatDateTime(report.emailed_at)}</p>}
+      {selected && !report && !error && <LoadingCard />}
 
       {report && d && t && p && (
         <>
@@ -212,7 +234,7 @@ export default function WeeklyReports() {
             Technicon weekly sales report: {formatDate(report.week_start)} to {formatDate(report.week_end)}
           </h2>
           <section>
-            <h2 className="ts-lbl">Last week</h2>
+            <h2 className="ts-lbl">{week?.in_progress ? 'This week so far' : 'That week'}</h2>
             <div className="ts-grid ts-kpis print:!grid-cols-4">
               <Tile label="Orders won" value={formatMoney(t.won_value, { compact: true })} hint={`${t.deals_won} opportunities. ${change(t.won_value, p.won_value, (n) => formatMoney(n, { compact: true }))}`} tone="ok" />
               <Tile label="Visits" value={t.visits} hint={change(t.visits, p.visits, String)} />
@@ -221,7 +243,7 @@ export default function WeeklyReports() {
             </div>
           </section>
           <section>
-            <h2 className="ts-lbl">Where things stood that morning</h2>
+            <h2 className="ts-lbl">{report.live ? 'Where things stand today' : 'Where things stood that Monday morning'}</h2>
             <div className="ts-grid ts-kpis print:!grid-cols-4">
               <Tile label="Open pipeline" value={formatMoney(t.pipeline_value, { compact: true })} hint={`${t.open_deals} opportunities, weighted ${formatMoney(t.weighted_pipeline, { compact: true })}`} />
               <Tile label="Expected this month" value={formatMoney(d.forecast_this_month.commit, { compact: true })} hint={`Commit. Best case ${formatMoney(d.forecast_this_month.best_case, { compact: true })}`} />

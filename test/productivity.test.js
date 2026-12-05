@@ -269,3 +269,46 @@ test('weekly report access, the email list, and a failed send is kept to show an
   assert.equal((await manager.request('GET', '/api/reports')).body.reports[0].email_error, 'Mail server said no');
   assert.equal((await admin.request('POST', `/api/reports/${row.id}/email`)).status, 409, 'email isn’t set up in this environment');
 });
+
+test('every week of the financial year is listed, and a week with no saved report is worked out', async () => {
+  const { fyWeeks, fyOf } = await import('../server/crm/weeklyReport.js');
+  // 1 April 2026 is a Wednesday: that week starts FY 2026–27, and FY 2025–26 stops the week before.
+  assert.equal(fyWeeks(2026, '2026-12-05').at(-1).week_start, '2026-03-30');
+  assert.equal(fyWeeks(2025, '2026-12-05')[0].week_start, '2026-03-23');
+  assert.equal(fyWeeks(2026, '2026-12-05')[0].week_start, '2026-11-30', 'up to the week running now');
+  assert.equal(fyWeeks(2026, '2026-12-05')[0].in_progress, true);
+  assert.equal(fyWeeks(2026, '2026-12-05').length, 36);
+  assert.equal(fyOf('2027-02-10'), 2026);
+  assert.equal(fyOf('2026-04-01'), 2026);
+
+  const list = (await manager.request('GET', '/api/reports/weeks')).body;
+  assert.equal(list.fy, fyOf(today));
+  assert.ok(list.fys.includes(list.fy));
+  assert.ok(list.weeks.length >= 1);
+  assert.ok(list.weeks.every((w) => new Date(`${w.week_start}T00:00:00Z`).getUTCDay() === 1), 'every week starts on a Monday');
+  const saved = list.weeks.find((w) => w.report_id);
+  assert.ok(saved, 'the saved Monday report is marked');
+
+  // The saved one comes back as saved.
+  const kept = (await manager.request('GET', `/api/reports/week/${saved.week_start}`)).body;
+  assert.equal(kept.live, false);
+  assert.equal(kept.id, saved.report_id);
+
+  // Two weeks earlier has no saved report: it is worked out, and the win in it counts.
+  const [{ d: older }] = await query(`SELECT ($1::date - 14)::text AS d`, [saved.week_start]);
+  const mid = `(('${older}'::date + 2)::timestamp + time '12:00') AT TIME ZONE 'Asia/Kolkata'`;
+  await query(
+    `INSERT INTO opportunity (company_id, title, owner_salesperson_id, original_owner_salesperson_id, stage, estimated_value, probability, won_value, close_reason, closed_at, created_by, created_at)
+     VALUES ($1, 'Won two weeks back', $2, $2, 'won', 250000, 100, 250000, 'PO', ${mid}, $3, ${mid})`,
+    [companyId, priya.salespersonId, priya.userId]
+  );
+  const live = (await manager.request('GET', `/api/reports/week/${older}`)).body;
+  assert.equal(live.live, true);
+  assert.equal(live.id, null);
+  assert.equal(live.data.totals.won_value, 250000);
+  assert.equal((await query(`SELECT COUNT(*)::int AS n FROM weekly_report WHERE week_start = $1`, [older]))[0].n, 0, 'nothing is saved');
+
+  assert.equal((await manager.request('GET', `/api/reports/week/${fromToday(400)}`)).status, 400, 'not a Monday or in the future');
+  assert.equal((await manager.request('GET', '/api/reports/week/2026-12-02')).status, 400, 'a Wednesday');
+  assert.equal((await ravi.client.request('GET', '/api/reports/weeks')).status, 403);
+});

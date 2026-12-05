@@ -376,6 +376,8 @@ export const api = {
   reports: {
     list: () => request<{ email_configured: boolean; reports: ReportSummary[] }>('/reports'),
     get: (id: number) => request<WeeklyReport>(`/reports/${id}`),
+    weeks: (fy?: number) => request<{ fy: number; fys: number[]; weeks: ReportWeek[] }>(`/reports/weeks${qs({ fy })}`),
+    week: (start: string) => request<WeeklyReport>(`/reports/week/${start}`),
     generate: () => post<{ created: boolean; id?: number }>('/reports/generate'),
     email: (id: number) => post<{ sent: number }>(`/reports/${id}/email`),
     recipients: () => request<ReportRecipient[]>('/reports/recipients'),
@@ -482,7 +484,17 @@ export interface ReportRecipient {
   is_active: boolean;
 }
 
-export interface WeeklyReport extends ReportSummary {
+export interface ReportWeek {
+  week_start: string;
+  week_end: string;
+  in_progress: boolean;
+  report_id: number | null;
+}
+
+// A week with no saved Monday report comes back worked out now: id null, live true.
+export interface WeeklyReport extends Omit<ReportSummary, 'id' | 'created_at'> {
+  id: number | null;
+  live?: boolean;
   data: {
     totals: Performance;
     previous: Performance;
