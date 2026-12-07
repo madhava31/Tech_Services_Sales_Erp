@@ -334,7 +334,7 @@ function OtherProducts({ oem, items, onAdd, onRemove }: { oem: NamedOption; item
               Add
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => { setOpen(false); setName(''); }}>
-              Done
+              Close
             </Button>
           </div>
         </div>
@@ -475,10 +475,13 @@ export default function DealFields({
   const closed = value.stage === CLOSED;
 
   const customProducts = value.customProducts ?? [];
+  // One brand is open at a time: choose its products, press Done, then add the next.
+  const [openOem, setOpenOem] = useState<string | null>(null);
   const addOem = (id: string) => {
     if (!id || value.oemIds.includes(id)) return;
     const oem = oemById(id);
     const isOther = oem?.name.toLowerCase() === 'other' || id === '-999';
+    setOpenOem(id);
     onChange({
       oemIds: [...value.oemIds, id],
       ...(isOther ? { hasOtherOem: true } : {}),
@@ -489,6 +492,7 @@ export default function DealFields({
     const oem = oemById(id);
     const isOther = oem?.name.toLowerCase() === 'other' || id === '-999';
     const theirs = new Set(choicesFor(id).map((p) => p.id));
+    if (openOem === id) setOpenOem(null);
     onChange({
       oemIds: value.oemIds.filter((x) => x !== id),
       productIds: value.productIds.filter((p) => !theirs.has(p)),
@@ -557,43 +561,49 @@ export default function DealFields({
         <TextField label="Opportunity name" value={value.title} onChange={(e) => onChange({ title: e.target.value })} placeholder="e.g. AAS for QC lab" required />
       </div>
 
-      <div className="ts-span2 min-w-0 flex flex-col gap-2">
-        <SelectField
-          label={value.oemIds.length ? 'OEMs (add another if this opportunity has more)' : 'OEM'}
-          value=""
-          onChange={(e) => addOem(e.target.value)}
-          required={value.oemIds.length === 0}
-        >
-          <option value="">{value.oemIds.length ? '+ Add another OEM…' : 'Select…'}</option>
-          {sortedOems
-            .filter((o) => !value.oemIds.includes(String(o.id)))
-            .map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-                {o.is_active ? '' : ' (inactive)'}
-              </option>
-            ))}
-        </SelectField>
-        {value.oemIds.length > 0 && (
-          <div className="flex flex-wrap gap-2" aria-label="Chosen OEMs">
-            {value.oemIds.map((id) => (
-              <span key={id} className="inline-flex items-center gap-1 rounded-full bg-tile pl-3 pr-1 py-1 text-sm font-medium">
-                {oemById(id)?.name ?? 'OEM'}
-                <button type="button" onClick={() => removeOem(id)} className={`inline-flex items-center justify-center rounded-full size-7 hover:bg-surface ${PHONE_TOUCH} max-[860px]:min-w-11`} aria-label={`Remove ${oemById(id)?.name ?? 'OEM'}`}>
-                  <XIcon className="size-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {value.oemIds.length === 0 ? (
-        <p className="ts-span2 text-sm text-subtle">Choose an OEM to see its products.</p>
-      ) : (
-        value.oemIds.map((oemId) => {
+      {value.oemIds.map((oemId) => {
           const oem = oemById(oemId);
           const isOther = oem?.name.toLowerCase() === 'other' || oemId === '-999';
+          const oemName = oem?.name ?? 'OEM';
+          const typed = customProducts.filter((p) => p.oemId === oemId).map((p) => p.name);
+          const chosen = [...(isOther ? [] : choicesFor(oemId).filter((p) => value.productIds.includes(p.id)).map((p) => p.name)), ...typed];
+
+          if (oemId !== openOem) {
+            return (
+              <div key={oemId} className="ts-span2 min-w-0 rounded-lg border border-line bg-surface p-3 flex flex-wrap items-start gap-x-3 gap-y-1">
+                <div className="min-w-[12rem] flex-1">
+                  <span className="block text-sm font-semibold text-fg">
+                    {oemName}
+                    {chosen.length > 0 && ` · ${chosen.length} ${chosen.length === 1 ? 'product' : 'products'}`}
+                  </span>
+                  {chosen.length > 0 ? (
+                    <span className="block text-sm text-ink-muted break-words">{chosen.join(', ')}</span>
+                  ) : (
+                    <span className="block text-xs text-danger">Choose at least one {oemName} product, or remove {oemName}.</span>
+                  )}
+                </div>
+                <div className="flex gap-1 shrink-0 ml-auto">
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setOpenOem(oemId)}>
+                    Change
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => removeOem(oemId)} aria-label={`Remove ${oemName}`}>
+                    Remove
+                  </Button>
+                </div>
+              </div>
+            );
+          }
+
+          const done = (ready: boolean) => (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" disabled={!ready} onClick={() => setOpenOem(null)}>
+                Done
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => removeOem(oemId)}>
+                Remove {oemName}
+              </Button>
+            </div>
+          );
 
           if (isOther) {
             const makeVal = value.otherMake ?? '';
@@ -644,13 +654,14 @@ export default function DealFields({
                     rows={3}
                   />
                 </div>
+                {done(hasMake && hasProduct)}
               </div>
             );
           }
 
           const choices = choicesFor(oemId);
-          const others = customProducts.filter((p) => p.oemId === oemId).map((p) => p.name);
-          const picked = choices.filter((p) => value.productIds.includes(p.id)).length + others.length;
+          const others = typed;
+          const picked = chosen.length;
           return (
             <div key={oemId} className="ts-span2 min-w-0 flex flex-col gap-2">
               <CheckList
@@ -667,7 +678,7 @@ export default function DealFields({
                   </>
                 )}
               />
-              {value.oemIds.length > 1 && productsByOem[oemId] && picked === 0 && <p className="text-xs text-danger">Choose at least one {oem?.name} product, or remove {oem?.name}.</p>}
+              {productsByOem[oemId] && picked === 0 && <p className="text-xs text-subtle">Tick the {oemName} products you need, then press Done.</p>}
               {oem && (
                 <OtherProducts
                   oem={oem}
@@ -687,9 +698,32 @@ export default function DealFields({
                   />
                 </div>
               )}
+              {done(picked > 0)}
             </div>
           );
-        })
+        })}
+
+      {/* The next brand is offered once the open one is done. */}
+      {openOem === null && (
+        <div className="ts-span2 min-w-0">
+          <SelectField
+            label={value.oemIds.length ? 'Another OEM, if this opportunity has more' : 'OEM'}
+            value=""
+            onChange={(e) => addOem(e.target.value)}
+            required={value.oemIds.length === 0}
+          >
+            <option value="">{value.oemIds.length ? '+ Add another OEM…' : 'Select…'}</option>
+            {sortedOems
+              .filter((o) => !value.oemIds.includes(String(o.id)))
+              .map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                  {o.is_active ? '' : ' (inactive)'}
+                </option>
+              ))}
+          </SelectField>
+          {value.oemIds.length === 0 && <p className="ts-muted m-0 mt-1 text-[13px]">Choose an OEM to see its products.</p>}
+        </div>
       )}
 
       <TextField
