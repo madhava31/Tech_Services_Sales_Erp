@@ -3,7 +3,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { startTestServer, createClient } from './helpers/server.js';
-import { createCompany, createUser, dealFieldsFor, login, signedInSalesperson } from './helpers/fixtures.js';
+import { createCompany, createUser, dealFieldsFor, login, signedInSalesperson, reg } from './helpers/fixtures.js';
 import { query } from './helpers/testDb.js';
 
 const KEY = 'test-key-'.padEnd(40, 'x');
@@ -129,7 +129,7 @@ test('customers: linked only when certain; the rest wait for a person; details h
 
 test('customers: two possible matches links neither; a person links, adds or sets aside', async () => {
   const twinA = await createCompany('Twin Labs', { createdBy: ravi.userId });
-  const { body: twinB } = await manager.request('POST', '/api/companies', { name: 'Twin Labs', city: 'Pune', parent_company_id: twinA, confirm_new: true });
+  const { body: twinB } = await manager.request('POST', '/api/companies', { ...reg(), name: 'Twin Labs', city: 'Pune', parent_company_id: twinA, confirm_new: true });
   await runErpSync({ trigger: 'manual' });
   // The branch doesn't compete with its parent, so the top-level company is the one match.
   assert.equal((await query(`SELECT erp_company_id FROM company WHERE id = $1`, [twinA]))[0].erp_company_id, 5);
@@ -144,7 +144,7 @@ test('customers: two possible matches links neither; a person links, adds or set
   const added = await admin.request('POST', '/api/admin/erp/customers/4/add');
   assert.equal(added.status, 201, JSON.stringify(added.body));
   const [fresh] = await query(`SELECT name, state, phone, email, contact_person, approval_status, erp_company_id FROM company WHERE id = $1`, [added.body.id]);
-  assert.deepEqual(fresh, { name: 'Brand New Customer', state: 'Goa', phone: '0832', email: 'x@example.com', contact_person: 'Ms. New', approval_status: 'approved', erp_company_id: 4 });
+  assert.deepEqual(fresh, { name: 'BRAND NEW CUSTOMER', state: 'Goa', phone: '0832', email: 'x@example.com', contact_person: 'Ms. New', approval_status: 'approved', erp_company_id: 4 });
 
   erp.customers.push({ id: 6, name: 'Not Tracked Here' });
   await runErpSync({ trigger: 'manual' });

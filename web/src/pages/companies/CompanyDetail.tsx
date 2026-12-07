@@ -303,7 +303,7 @@ function CompanyPage({ id }: { id: number }) {
           <form onSubmit={saveCompanyDetails} className="p-4 sm:p-5 flex flex-col gap-4">
             {editError && <Notice tone="error">{editError}</Notice>}
             <div className="ts-fgrid ts-g2 !mt-0">
-              <TextField label="Company name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required autoFocus />
+              <TextField label="Company name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value.toUpperCase() })} autoCapitalize="characters" required autoFocus />
               <SelectField label="Category" value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}>
                 <option value="">Select…</option>
                 {categories.map((cat) => (

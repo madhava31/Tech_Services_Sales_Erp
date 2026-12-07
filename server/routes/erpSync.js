@@ -98,7 +98,7 @@ router.post('/customers/:id/add', async (req, res) => {
           `INSERT INTO company (name, normalized_name, state, address, phone, email, contact_person, gstin, erp_company_id, approval_status, approved_by, approved_at, created_by)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, NOW(), ?) RETURNING id`
         )
-        .run(customer.name, normalizeCompanyName(customer.name), canonicalState(customer.state), customer.address, customer.phone, customer.email, customer.contact_person, customer.gstin, customer.id, req.user.id, req.user.id);
+        .run(customer.name.toUpperCase(), normalizeCompanyName(customer.name), canonicalState(customer.state), customer.address, customer.phone, customer.email, customer.contact_person, customer.gstin, customer.id, req.user.id, req.user.id);
       await recordAudit({ actorUserId: req.user.id, action: 'company.created', entityType: 'company', entityId: info.lastInsertRowid, summary: `Added company ${customer.name} from the ERP` });
       // The ERP's contact name becomes a real contact, so it shows in the "Contact person" list on a new opportunity.
       const contactName = (customer.contact_person || '').trim();

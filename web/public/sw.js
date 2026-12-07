@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
         const cache = await caches.open(CACHE);
         try {
           const response = await fetch(request);
-          if (response.ok) await cache.put('/', response.clone());
+          if (response.ok) cache.put('/', response.clone()).catch(() => undefined);
           return response;
         } catch {
           return (await cache.match('/')) ?? Response.error();
@@ -53,8 +53,19 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(CACHE);
       const saved = await cache.match(request);
       if (saved) return saved;
-      const response = await fetch(request);
-      if (response.ok) await cache.put(request, response.clone());
+      let response;
+      try {
+        response = await fetch(request);
+      } catch {
+        // No signal, or the request was cut off. One more try before giving up, without an uncaught error.
+        try {
+          response = await fetch(request);
+        } catch {
+          return Response.error();
+        }
+      }
+      // A copy that can't be saved (storage full, say) must not lose the answer itself.
+      if (response.ok) cache.put(request, response.clone()).catch(() => undefined);
       return response;
     })()
   );

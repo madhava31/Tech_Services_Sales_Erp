@@ -94,7 +94,7 @@ function NewCompanyForm({
   onCreated: (c: CompanySummary & { primary_contact_id?: number | null }) => void;
   onUseExisting: (c: CompanySummary) => void;
 }) {
-  const [form, setForm] = useState({ name: initialName, city: '', state: '', phone: '', email: '', address: '', pincode: '', contact_person: '', category: '' });
+  const [form, setForm] = useState({ name: initialName.toUpperCase(), city: '', state: '', phone: '', email: '', address: '', pincode: '', contact_person: '', category: '' });
   // The contact person's role, saved with them as a contact.
   const [contact, setContact] = useState({ designation: '', department: '' });
   // The category list is the market segment list an admin keeps, in its set order.
@@ -167,7 +167,7 @@ function NewCompanyForm({
         </div>
       )}
       <div className="ts-fgrid ts-g2 !mt-0">
-        <TextField label="Company name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required autoFocus />
+        <TextField label="Company name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value.toUpperCase() })} autoCapitalize="characters" required autoFocus />
         <SelectField label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required>
           <option value="">Select…</option>
           {categories.map((c) => (
@@ -190,7 +190,7 @@ function NewCompanyForm({
         <TextField label="Contact person" hint="Saved as a contact, so it can be chosen on opportunities." value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} required />
         <TextField label="Designation" value={contact.designation} onChange={(e) => setContact({ ...contact, designation: e.target.value })} required />
         <TextField label="Department" value={contact.department} onChange={(e) => setContact({ ...contact, department: e.target.value })} required />
-        <PhoneField label="Company phone" value={form.phone} onChange={(phone) => setForm({ ...form, phone })} required />
+        <PhoneField label="Company phone" value={form.phone} onChange={(phone) => setForm({ ...form, phone })} minLength={10} required />
         <TextField label="Company email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
       </div>
 

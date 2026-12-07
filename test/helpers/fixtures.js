@@ -62,3 +62,8 @@ export async function login(client, username, password = PASSWORD) {
   if (res.status !== 200) throw new Error(`login ${username} failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.user;
 }
+
+// A city and a phone number nobody else has, which registering a company through the API requires.
+// Spread first, so a test's own values win.
+let phoneCount = 0;
+export const reg = () => ({ city: 'Hyderabad', phone: `6${String(++phoneCount).padStart(9, '0')}` });

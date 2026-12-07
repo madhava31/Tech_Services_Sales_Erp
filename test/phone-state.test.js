@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, createClient } from './helpers/server.js';
-import { createCompany, signedInSalesperson } from './helpers/fixtures.js';
+import { createCompany, signedInSalesperson, reg } from './helpers/fixtures.js';
 import { query } from './helpers/testDb.js';
 import { tenDigitPhone, checkedPhone } from '../server/crm/phone.js';
 import { INDIAN_STATES } from '../server/crm/states.js';
@@ -33,14 +33,14 @@ test('the country code and the zero in front are dropped; anything else must be 
 });
 
 test('a company phone is saved as 10 digits, and a longer one is refused', async () => {
-  const ok = await rep.client.request('POST', '/api/companies', { name: 'Phone Labs', city: 'Hyderabad', phone: '+91 95026 60090' });
+  const ok = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'Phone Labs', city: 'Hyderabad', phone: '+91 95026 60090' });
   assert.equal(ok.status, 201, JSON.stringify(ok.body));
   assert.equal(ok.body.phone, '9502660090');
 
-  const tooLong = await rep.client.request('POST', '/api/companies', { name: 'Long Number Labs', phone: '95026600901' });
+  const tooLong = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'Long Number Labs', phone: '95026600901' });
   assert.equal(tooLong.status, 400);
   assert.match(tooLong.body.error, /Company phone must be 10 digits/);
-  const tooShort = await rep.client.request('POST', '/api/companies', { name: 'Short Number Labs', phone: '95026' });
+  const tooShort = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'Short Number Labs', phone: '95026' });
   assert.equal(tooShort.status, 400);
 });
 
@@ -72,10 +72,10 @@ test('the state is chosen from the list of 28 states and 8 union territories', a
   assert.equal(new Set(INDIAN_STATES).size, 36);
   assert.ok(['Telangana', 'Andhra Pradesh', 'Delhi', 'Ladakh', 'Puducherry'].every((s) => INDIAN_STATES.includes(s)));
 
-  const ok = await rep.client.request('POST', '/api/companies', { name: 'State Labs', city: 'Hyderabad', state: 'telangana' });
+  const ok = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'State Labs', city: 'Hyderabad', state: 'telangana' });
   assert.equal(ok.status, 201, JSON.stringify(ok.body));
   assert.equal(ok.body.state, 'Telangana', 'spelled as on the list');
-  const bad = await rep.client.request('POST', '/api/companies', { name: 'Nowhere Labs', state: 'Atlantis' });
+  const bad = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'Nowhere Labs', state: 'Atlantis' });
   assert.equal(bad.status, 400);
   assert.match(bad.body.error, /state from the list/);
 

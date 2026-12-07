@@ -37,6 +37,8 @@ function companyFields(body, { partial, keep = {} }) {
   if (fields.phone) fields.phone = checkedPhone(fields.phone, { keep: keep.phone, label: 'Company phone' });
   if (fields.state) fields.state = listedState(fields.state, { keep: keep.state });
   if (fields.gstin) fields.gstin = fields.gstin.toUpperCase();
+  // Company names are kept in capitals.
+  if (fields.name) fields.name = fields.name.toUpperCase();
   return fields;
 }
 
@@ -273,6 +275,8 @@ router.get('/:id', async (req, res) => {
 router.post('/', requireCrmWriter, async (req, res) => {
   try {
     const fields = companyFields(req.body, { partial: false });
+    if (!fields.city) throw new HttpError(400, 'City is required.');
+    if (!fields.phone) throw new HttpError(400, 'Company phone is required.');
     fields.category = await listedCategory(fields.category);
     const parentId = optionalId(req.body, 'parent_company_id');
     if (parentId) await assertValidParent(parentId);
@@ -421,6 +425,8 @@ router.put('/:id', requireCrmWriter, async (req, res) => {
     const existing = await db.prepare(`SELECT * FROM company WHERE id = ? AND archived_at IS NULL`).get(id);
     if (!existing) return res.status(404).json({ error: 'Company not found' });
     const changes = companyFields(req.body, { partial: true, keep: { phone: existing.phone, state: existing.state } });
+    // An older name sent back unchanged stays as it is; editing other details doesn't rename the company.
+    if (typeof req.body.name === 'string' && req.body.name.trim() === existing.name) changes.name = existing.name;
     // An older free-text category can stay as it is; a new one must come from the list.
     if (changes.category !== undefined && changes.category !== existing.category) changes.category = await listedCategory(changes.category);
     const merged = { ...existing };

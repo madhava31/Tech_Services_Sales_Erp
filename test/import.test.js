@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
 import { startTestServer, createClient } from './helpers/server.js';
-import { createProduct, createSalesperson, createUser, login, signedInSalesperson, PASSWORD } from './helpers/fixtures.js';
+import { createProduct, createSalesperson, createUser, login, signedInSalesperson, PASSWORD, reg } from './helpers/fixtures.js';
 import { query } from './helpers/testDb.js';
 
 let server;
@@ -52,7 +52,7 @@ test('only MD/Admin can import; templates download', async () => {
 });
 
 test('companies: the preview changes nothing; commit imports valid rows and skips the rest', async () => {
-  await admin.request('POST', '/api/companies', { name: 'Already Here Ltd', phone: '0401111111' });
+  await admin.request('POST', '/api/companies', { ...reg(), name: 'Already Here Ltd', phone: '0401111111' });
   const csv = [
     'Company,City,State,Phone,Email,Contact person,Category,GSTIN,Parent company',
     '"Lupin Labs, Pvt Ltd",Pune,Maharashtra,0202222222,info@lupin.example,Dr. A,Pharma,36abc,',
@@ -74,17 +74,17 @@ test('companies: the preview changes nothing; commit imports valid rows and skip
   assert.match(byRow[6].errors[0], /name is empty/);
   assert.match(byRow[7].errors[0], /not a valid email/);
   assert.match(byRow[8].errors[0], /No Such Parent/);
-  assert.match(byRow[9].warnings[0], /Same phone number as "Already Here Ltd"/);
-  assert.equal((await query(`SELECT COUNT(*)::int c FROM company WHERE name LIKE 'Lupin%'`))[0].c, 0, 'preview wrote nothing');
+  assert.match(byRow[9].warnings[0], /Same phone number as "ALREADY HERE LTD"/);
+  assert.equal((await query(`SELECT COUNT(*)::int c FROM company WHERE name ILIKE 'Lupin%'`))[0].c, 0, 'preview wrote nothing');
 
   const commit = await upload(admin, '/api/admin/import/companies/commit?name=customers.csv', csv);
   assert.equal(commit.status, 200, JSON.stringify(commit.body));
   assert.equal(commit.body.imported, 3);
-  const [main] = await query(`SELECT * FROM company WHERE name = 'Lupin Labs, Pvt Ltd'`);
+  const [main] = await query(`SELECT * FROM company WHERE name = 'LUPIN LABS, PVT LTD'`);
   assert.equal(main.approval_status, 'approved', 'an administrator’s import needs no second approval');
   assert.equal(main.gstin, '36ABC');
   assert.equal(main.category, 'Pharma');
-  const [branch] = await query(`SELECT parent_company_id FROM company WHERE name = 'Lupin Labs' AND city = 'Goa'`);
+  const [branch] = await query(`SELECT parent_company_id FROM company WHERE name = 'LUPIN LABS' AND city = 'Goa'`);
   assert.equal(branch.parent_company_id, main.id, 'a parent earlier in the file works');
   const [audit] = await query(`SELECT summary, after FROM audit_log WHERE action = 'import.completed' ORDER BY id DESC LIMIT 1`);
   assert.match(audit.summary, /Imported 3 companies/);
@@ -121,7 +121,7 @@ test('contacts: phone numbers stay unique; a number on another company is refuse
   assert.deepEqual(res.body.summary, { total: 6, new: 2, skip: 2, error: 2, warnings: 0 });
   const byRow = Object.fromEntries(res.body.rows.map((r) => [r.row, r]));
   assert.match(byRow[3].warnings[0], /already Dr. Mehta/);
-  assert.match(byRow[4].errors[0], /Lupin Labs/, 'names the company holding the number');
+  assert.match(byRow[4].errors[0], /LUPIN LABS/, 'names the company holding the number');
   assert.match(byRow[5].errors[0], /Import companies first/);
 });
 
@@ -173,7 +173,7 @@ test('deals from Excel: every rule applies, cells are understood, and they land 
 
 test('deals cannot go to someone who left, or onto a company waiting for approval', async () => {
   await createSalesperson('Gone Person', { active: false });
-  await ravi.client.request('POST', '/api/companies', { name: 'Waiting Approval Co' });
+  await ravi.client.request('POST', '/api/companies', { ...reg(), name: 'Waiting Approval Co' });
   const csv = [
     'Company,Deal,Salesperson,OEM,Products,Expected closing date,Order value',
     'Lupin Labs Pvt Ltd,A,Gone Person,Anton Paar,TS-AP-DMA,31/03/2027,1000',

@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, createClient } from './helpers/server.js';
-import { createCompany, createUser, dealFieldsFor, login, signedInSalesperson } from './helpers/fixtures.js';
+import { createCompany, createUser, dealFieldsFor, login, signedInSalesperson, reg } from './helpers/fixtures.js';
 import { query } from './helpers/testDb.js';
 
 let server;
@@ -26,29 +26,29 @@ after(async () => {
 });
 
 test('a branch can share its parent’s name in another city; the same city is refused', async () => {
-  const { body: parent } = await manager.request('POST', '/api/companies', { name: 'Aurobindo Labs', city: 'Hyderabad' });
-  assert.equal((await manager.request('POST', '/api/companies', { name: 'Aurobindo Labs', city: 'Vizag' })).status, 409, 'not without saying it is a branch');
+  const { body: parent } = await manager.request('POST', '/api/companies', { ...reg(), name: 'Aurobindo Labs', city: 'Hyderabad' });
+  assert.equal((await manager.request('POST', '/api/companies', { ...reg(), name: 'Aurobindo Labs', city: 'Vizag' })).status, 409, 'not without saying it is a branch');
 
-  const branch = await manager.request('POST', '/api/companies', { name: 'Aurobindo Labs', city: 'Vizag', parent_company_id: parent.id, confirm_new: true });
+  const branch = await manager.request('POST', '/api/companies', { ...reg(), name: 'Aurobindo Labs', city: 'Vizag', parent_company_id: parent.id, confirm_new: true });
   assert.equal(branch.status, 201, JSON.stringify(branch.body));
   assert.equal(branch.body.parent_company_id, parent.id);
-  const again = await manager.request('POST', '/api/companies', { name: 'Aurobindo Labs', city: 'vizag ', parent_company_id: parent.id, confirm_new: true });
+  const again = await manager.request('POST', '/api/companies', { ...reg(), name: 'Aurobindo Labs', city: 'vizag ', parent_company_id: parent.id, confirm_new: true });
   assert.equal(again.status, 409);
 
   const parentView = (await ravi.client.request('GET', `/api/companies/${parent.id}`)).body;
   assert.deepEqual(parentView.branches.map((b) => b.city), ['Vizag']);
   const branchView = (await ravi.client.request('GET', `/api/companies/${branch.body.id}`)).body;
-  assert.equal(branchView.parent.name, 'Aurobindo Labs');
+  assert.equal(branchView.parent.name, 'AUROBINDO LABS');
   const found = (await ravi.client.request('GET', '/api/companies?q=Aurobindo')).body.find((c) => c.id === branch.body.id);
-  assert.equal(found.parent_name, 'Aurobindo Labs');
+  assert.equal(found.parent_name, 'AUROBINDO LABS');
 });
 
 test('the structure is one level deep and only a manager changes a parent', async () => {
-  const { body: top } = await manager.request('POST', '/api/companies', { name: 'Top Co' });
-  const { body: mid } = await manager.request('POST', '/api/companies', { name: 'Mid Co', parent_company_id: top.id, confirm_new: true });
-  const deep = await manager.request('POST', '/api/companies', { name: 'Deep Co', parent_company_id: mid.id, confirm_new: true });
+  const { body: top } = await manager.request('POST', '/api/companies', { ...reg(), name: 'Top Co' });
+  const { body: mid } = await manager.request('POST', '/api/companies', { ...reg(), name: 'Mid Co', parent_company_id: top.id, confirm_new: true });
+  const deep = await manager.request('POST', '/api/companies', { ...reg(), name: 'Deep Co', parent_company_id: mid.id, confirm_new: true });
   assert.equal(deep.status, 400, 'a branch cannot have branches');
-  const { body: other } = await manager.request('POST', '/api/companies', { name: 'Independent Works' });
+  const { body: other } = await manager.request('POST', '/api/companies', { ...reg(), name: 'Independent Works' });
   assert.equal((await ravi.client.request('PUT', `/api/companies/${other.id}`, { parent_company_id: top.id })).status, 403);
   assert.equal((await manager.request('PUT', `/api/companies/${other.id}`, { parent_company_id: other.id })).status, 400);
   assert.equal((await manager.request('PUT', `/api/companies/${top.id}`, { parent_company_id: other.id })).status, 409, 'a company with branches cannot become one');
@@ -121,7 +121,7 @@ test('merge rules: target must be approved; branches move with the duplicate', a
   assert.equal(refused.status, 409);
   assert.match(refused.body.error, /must be approved/);
 
-  const { body: branch } = await manager.request('POST', '/api/companies', { name: 'Source Works', city: 'Pune', parent_company_id: source, confirm_new: true });
+  const { body: branch } = await manager.request('POST', '/api/companies', { ...reg(), name: 'Source Works', city: 'Pune', parent_company_id: source, confirm_new: true });
   const target = await createCompany('Target Works', { createdBy: ravi.userId });
   assert.equal((await manager.request('POST', `/api/companies/${source}/merge`, { into_company_id: target, reason: 'Duplicate' })).status, 200);
   assert.equal((await manager.request('GET', `/api/companies/${branch.id}`)).body.parent_company_id, target);
@@ -129,7 +129,7 @@ test('merge rules: target must be approved; branches move with the duplicate', a
 
   // Merging a parent into its own branch leaves that branch at the top.
   const parent = await createCompany('Parent Merge', { createdBy: ravi.userId });
-  const { body: child } = await manager.request('POST', '/api/companies', { name: 'Parent Merge', city: 'Goa', parent_company_id: parent, confirm_new: true });
+  const { body: child } = await manager.request('POST', '/api/companies', { ...reg(), name: 'Parent Merge', city: 'Goa', parent_company_id: parent, confirm_new: true });
   assert.equal((await manager.request('POST', `/api/companies/${parent}/merge`, { into_company_id: child.id, reason: 'Keep the plant record' })).status, 200);
   assert.equal((await manager.request('GET', `/api/companies/${child.id}`)).body.parent_company_id, null);
 });

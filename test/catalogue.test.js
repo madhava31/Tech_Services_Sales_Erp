@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { startTestServer, createClient } from './helpers/server.js';
-import { createCompany, createUser, dealFieldsFor, login, signedInSalesperson } from './helpers/fixtures.js';
+import { createCompany, createUser, dealFieldsFor, login, signedInSalesperson, reg } from './helpers/fixtures.js';
 import { query, testDatabaseUrl } from './helpers/testDb.js';
 
 
@@ -143,17 +143,17 @@ test('the products CSV: quoted fields, " | " features, update by part number, un
 });
 
 test('company approval: a salesperson’s company waits; a manager’s is approved at once', async () => {
-  const pending = await ravi.client.request('POST', '/api/companies', { name: 'Pending Labs', city: 'Pune', state: 'Maharashtra', category: 'Pharma', contact_person: 'Dr. Patil' });
+  const pending = await ravi.client.request('POST', '/api/companies', { ...reg(), name: 'Pending Labs', city: 'Pune', state: 'Maharashtra', category: 'Pharma', contact_person: 'Dr. Patil' });
   assert.equal(pending.status, 201);
   assert.equal(pending.body.approval_status, 'pending');
   assert.equal(pending.body.state, 'Maharashtra');
   assert.equal(pending.body.category, 'Pharma');
   assert.equal(pending.body.contact_person, 'Dr. Patil');
 
-  const direct = await manager.request('POST', '/api/companies', { name: 'Manager Labs' });
+  const direct = await manager.request('POST', '/api/companies', { ...reg(), name: 'Manager Labs' });
   assert.equal(direct.body.approval_status, 'approved');
   assert.ok(direct.body.approved_by);
-  assert.equal((await admin.request('POST', '/api/companies', { name: 'Admin Labs' })).body.approval_status, 'approved');
+  assert.equal((await admin.request('POST', '/api/companies', { ...reg(), name: 'Admin Labs' })).body.approval_status, 'approved');
 
   // A visit can be logged, a deal cannot be opened; the message says why.
   assert.equal((await ravi.client.request('POST', '/api/visits', { company_id: pending.body.id })).status, 201);
@@ -171,7 +171,7 @@ test('company approval: a salesperson’s company waits; a manager’s is approv
   assert.equal((await ravi.client.request('GET', '/api/companies/approvals')).status, 403);
   assert.equal((await office.request('GET', '/api/companies/approvals')).status, 403);
   const list = await manager.request('GET', '/api/companies/approvals');
-  assert.deepEqual(list.body.map((c) => c.name), ['Pending Labs']);
+  assert.deepEqual(list.body.map((c) => c.name), ['PENDING LABS']);
   assert.equal(list.body[0].created_by_username, 'ravi');
 
   assert.equal((await ravi.client.request('POST', `/api/companies/${pending.body.id}/approve`)).status, 403);
@@ -186,7 +186,7 @@ test('company approval: a salesperson’s company waits; a manager’s is approv
 });
 
 test('company rejection needs a reason; the record is kept, marked and out of the lists', async () => {
-  const { body: c } = await ravi.client.request('POST', '/api/companies', { name: 'Reject Traders' });
+  const { body: c } = await ravi.client.request('POST', '/api/companies', { ...reg(), name: 'Reject Traders' });
   assert.equal((await manager.request('POST', `/api/companies/${c.id}/reject`, {})).status, 400);
   const rejected = await manager.request('POST', `/api/companies/${c.id}/reject`, { reason: 'Not a lab customer' });
   assert.equal(rejected.body.approval_status, 'rejected');
@@ -201,7 +201,7 @@ test('company rejection needs a reason; the record is kept, marked and out of th
   const fields = await dealFieldsFor('CAT-3');
   assert.equal((await manager.request('POST', '/api/opportunities', { company_id: c.id, title: 'x', owner_salesperson_id: ravi.salespersonId, ...fields })).status, 409);
 
-  const again = await ravi.client.request('POST', '/api/companies', { name: 'Reject Traders' });
+  const again = await ravi.client.request('POST', '/api/companies', { ...reg(), name: 'Reject Traders' });
   assert.equal(again.status, 201, 'a rejected company no longer holds the name');
 });
 

@@ -217,7 +217,8 @@ async function checkCompanies(rows, map) {
     const get = (f) => (map[f] === undefined ? '' : cells[map[f]] ?? '');
     const result = { row, label: get('name'), status: 'new', errors: [], warnings: [] };
     results.push(result);
-    const name = get('name');
+    // Company names are kept in capitals.
+    const name = String(get('name')).toUpperCase();
     if (!name) {
       result.errors.push('Company name is empty.');
       continue;
