@@ -119,11 +119,13 @@ router.get('/', async (req, res) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
     const limit = Math.min(Math.max(Number(req.query.limit) || 25, 1), 100);
+    // For the next page of the list.
+    const offset = Math.min(Math.max(Math.trunc(Number(req.query.offset)) || 0, 0), 1000000);
     const approval = approvalFilter(req.query.approval);
     if (!q) {
       const rows = await db
-        .prepare(`SELECT ${SUMMARY_COLUMNS} FROM company c WHERE c.archived_at IS NULL${approval.sql} ORDER BY c.name LIMIT ?`)
-        .all(...approval.params, limit);
+        .prepare(`SELECT ${SUMMARY_COLUMNS} FROM company c WHERE c.archived_at IS NULL${approval.sql} ORDER BY c.name, c.id LIMIT ? OFFSET ?`)
+        .all(...approval.params, limit, offset);
       return res.json(rows);
     }
     const normalized = normalizeCompanyName(q);
@@ -135,10 +137,10 @@ router.get('/', async (req, res) => {
          WHERE c.archived_at IS NULL${approval.sql}
            AND (c.normalized_name % ? OR c.name ILIKE ? OR c.city ILIKE ?
                 OR (length(?) >= 4 AND ${PHONE_KEY_SQL} LIKE ?))
-         ORDER BY (c.name ILIKE ?) DESC, similarity(c.normalized_name, ?) DESC, c.name
-         LIMIT ?`
+         ORDER BY (c.name ILIKE ?) DESC, similarity(c.normalized_name, ?) DESC, c.name, c.id
+         LIMIT ? OFFSET ?`
       )
-      .all(...approval.params, normalized, `%${escapeLike(q)}%`, `${escapeLike(q)}%`, digits, `%${digits}%`, `${escapeLike(q)}%`, normalized, limit);
+      .all(...approval.params, normalized, `%${escapeLike(q)}%`, `${escapeLike(q)}%`, digits, `%${digits}%`, `${escapeLike(q)}%`, normalized, limit, offset);
     res.json(rows);
   } catch (err) {
     sendError(res, err);

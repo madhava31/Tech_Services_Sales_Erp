@@ -191,13 +191,13 @@ export async function refreshBootstrap() {
   }
 }
 
-export async function offlineCompanySearch(q: string): Promise<CompanySummary[]> {
+export async function offlineCompanySearch(q: string, max = 25): Promise<CompanySummary[]> {
   const data = await cacheGet<Bootstrap>(BOOTSTRAP);
   const term = q.trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
   return (data?.companies ?? [])
     .filter((c) => !term || c.name.toLowerCase().includes(term) || c.city?.toLowerCase().includes(term) || (digits.length >= 4 && c.phone?.replace(/\D/g, '').includes(digits)))
-    .slice(0, 25);
+    .slice(0, max);
 }
 
 export async function offlineCompany(id: number): Promise<CompanyDetail | null> {

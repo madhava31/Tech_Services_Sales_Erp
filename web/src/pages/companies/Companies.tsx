@@ -6,6 +6,9 @@ import { canWriteCrm, isManagingRole } from '../../lib/roles';
 import CompanyPicker from '../../components/CompanyPicker';
 import { Badge, Button, Card, DESKTOP_ONLY, EmptyState, Notice, PHONE_ONLY, PageHeader, SearchBox, SkeletonRows, rowStagger } from '../../components/ui';
 
+// Companies shown on one page of the list.
+const PAGE = 25;
+
 export default function Companies() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -13,16 +16,34 @@ export default function Companies() {
   const [rows, setRows] = useState<CompanySummary[] | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
+  // Which page of the list, from 0. A new search starts again at the first page.
+  const [page, setPage] = useState(0);
+  // One more than a page is asked for, to know whether there is a next page.
+  const [hasNext, setHasNext] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const t = setTimeout(() => {
       api.companies
-        .search(q.trim())
-        .then(setRows)
-        .catch((err) => setError(err.message));
+        .page(q.trim(), page * PAGE, PAGE + 1)
+        .then((found) => {
+          if (cancelled) return;
+          setHasNext(found.length > PAGE);
+          setRows(found.slice(0, PAGE));
+          setError('');
+        })
+        .catch((err) => !cancelled && setError(err.message));
     }, 250);
-    return () => clearTimeout(t);
-  }, [q]);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [q, page]);
+
+  const goTo = (p: number) => {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div>
@@ -43,8 +64,16 @@ export default function Companies() {
       ) : (
         <section className="ts-card ts-white ts-tcard ts-tbl">
           <div className="ts-tbar">
-            <SearchBox label="Search companies" placeholder="Name, city or phone" value={q} onChange={(e) => setQ(e.target.value)} />
-            {rows && <span className="ts-showing ts-muted">Showing {rows.length}</span>}
+            <SearchBox label="Search companies" placeholder="Name, city or phone" value={q} onChange={(e) => {
+                setQ(e.target.value);
+                setPage(0);
+              }}
+            />
+            {rows && rows.length > 0 && (
+              <span className="ts-showing ts-muted">
+                Showing {page * PAGE + 1}–{page * PAGE + rows.length}
+              </span>
+            )}
           </div>
           {rows === null && !error && <SkeletonRows />}
           {rows?.length === 0 && <EmptyState>{q ? 'No matching companies.' : 'No companies yet.'}</EmptyState>}
@@ -103,6 +132,17 @@ export default function Companies() {
                 ))}
               </div>
             </>
+          )}
+          {rows && (page > 0 || hasNext) && (
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-line">
+              <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => goTo(page - 1)}>
+                ← Previous
+              </Button>
+              <span className="text-sm text-ink-muted">Page {page + 1}</span>
+              <Button size="sm" variant="secondary" disabled={!hasNext} onClick={() => goTo(page + 1)}>
+                Next →
+              </Button>
+            </div>
           )}
         </section>
       )}

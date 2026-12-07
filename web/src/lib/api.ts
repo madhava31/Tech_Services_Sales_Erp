@@ -178,6 +178,12 @@ export const api = {
         if (err instanceof ApiError && err.status === 0) return offlineCompanySearch(q);
         throw err;
       }),
+    // One page of the Companies list. Without signal, pages through the list saved on this device.
+    page: (q: string, offset: number, limit: number) =>
+      request<CompanySummary[]>(`/companies${qs({ q, limit, offset })}`).catch(async (err) => {
+        if (err instanceof ApiError && err.status === 0) return (await offlineCompanySearch(q, offset + limit)).slice(offset);
+        throw err;
+      }),
     approvals: () => request<PendingCompany[]>('/companies/approvals'),
     approve: (id: number) => post<CompanyDetail>(`/companies/${id}/approve`),
     reject: (id: number, reason: string) => post<CompanyDetail>(`/companies/${id}/reject`, { reason }),

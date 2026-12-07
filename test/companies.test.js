@@ -71,6 +71,24 @@ test('check-duplicates and search find companies by fuzzy name, city and phone',
   assert.equal(wildcard.status, 200);
 });
 
+test('the company list pages through every company, with no repeats or gaps', async () => {
+  for (const name of ['Paging One Labs', 'Paging Two Labs', 'Paging Three Labs']) {
+    assert.equal((await rep.client.request('POST', '/api/companies', { ...reg(), name, confirm_new: true })).status, 201);
+  }
+  const all = (await rep.client.request('GET', '/api/companies?limit=100')).body.map((c) => c.id);
+  assert.ok(all.length >= 4);
+  const pages = [];
+  for (let offset = 0; offset < all.length; offset += 1) {
+    const res = await rep.client.request('GET', `/api/companies?limit=1&offset=${offset}`);
+    assert.equal(res.status, 200);
+    pages.push(...res.body.map((c) => c.id));
+  }
+  assert.deepEqual(pages, all);
+  // Past the end is an empty page; a nonsense offset is the first page.
+  assert.deepEqual((await rep.client.request('GET', `/api/companies?offset=${all.length}`)).body, []);
+  assert.equal((await rep.client.request('GET', '/api/companies?limit=1&offset=-5')).body[0].id, all[0]);
+});
+
 test('renaming into an existing name is refused; edits are audited', async () => {
   const { body: c } = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'Zeta Pumps', city: 'Pune' });
   const clash = await rep.client.request('PUT', `/api/companies/${c.id}`, { name: 'ABC Engineering', city: 'Hyderabad' });
