@@ -4,7 +4,7 @@ import { api, CompanySummary } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { canWriteCrm, isManagingRole } from '../../lib/roles';
 import CompanyPicker from '../../components/CompanyPicker';
-import { Badge, Button, Card, DESKTOP_ONLY, EmptyState, Notice, PHONE_ONLY, PageHeader, SearchBox, SkeletonRows, rowStagger } from '../../components/ui';
+import { Badge, Button, Card, DESKTOP_ONLY, EmptyState, Notice, PHONE_ONLY, PageHeader, SearchBox, SkeletonRows, TextAreaField, rowStagger } from '../../components/ui';
 
 // Companies shown on one page of the list.
 const PAGE = 25;
@@ -20,6 +20,42 @@ export default function Companies() {
   const [page, setPage] = useState(0);
   // One more than a page is asked for, to know whether there is a next page.
   const [hasNext, setHasNext] = useState(false);
+  // The company being deleted from the list, and why. Bumping `reload` fetches the page again.
+  const [deleting, setDeleting] = useState<CompanySummary | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
+  const [reload, setReload] = useState(0);
+  const managing = isManagingRole(user?.role);
+  // The same rule as the company page: a manager or admin deletes at once; whoever added a company
+  // can ask for it to be deleted, and a manager decides.
+  const canDelete = (c: CompanySummary) => canWriteCrm(user?.role) && !c.deletion_pending && (managing || c.created_by === user?.id);
+  const startDelete = (c: CompanySummary) => {
+    setDeleting(c);
+    setReason('');
+    setDone('');
+    setError('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  async function submitDelete(e: React.FormEvent) {
+    e.preventDefault();
+    if (!deleting) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.companies.requestDeletion(deleting.id, reason.trim());
+      window.dispatchEvent(new Event('notifications-check'));
+      setDone(res.archived ? `${deleting.name} was deleted.` : `Deleting ${deleting.name} was sent to a manager for approval.`);
+      setDeleting(null);
+      setReason('');
+      setReload((n) => n + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete the company.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -38,7 +74,7 @@ export default function Companies() {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [q, page]);
+  }, [q, page, reload]);
 
   const goTo = (p: number) => {
     setPage(p);
@@ -53,6 +89,7 @@ export default function Companies() {
         actions={canWriteCrm(user?.role) && !adding && <Button onClick={() => setAdding(true)}>+ Add</Button>}
       />
       {error && <Notice tone="error">{error}</Notice>}
+      {done && <Notice tone="success">{done}</Notice>}
 
       {adding ? (
         <Card className="p-4 sm:p-5">
@@ -75,6 +112,34 @@ export default function Companies() {
               </span>
             )}
           </div>
+          {deleting && (
+            <form onSubmit={submitDelete} className="ts-box flex flex-col gap-3 m-4">
+              <p className="text-sm font-semibold text-fg">
+                {managing ? 'Delete' : 'Ask to delete'} {deleting.name}
+              </p>
+              <TextAreaField
+                label="Why should this company be deleted?"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={300}
+                required
+                autoFocus
+                hint={
+                  managing
+                    ? 'It is hidden at once. Its open opportunities are closed as lost and its open follow-ups cancelled. The history is kept.'
+                    : 'A manager or admin has to approve it. Nothing is deleted until they do.'
+                }
+              />
+              <div className="flex gap-2">
+                <Button type="submit" variant="danger" size="sm" disabled={busy || !reason.trim()}>
+                  {busy ? 'Saving…' : managing ? 'Delete company' : 'Send for approval'}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setDeleting(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          )}
           {rows === null && !error && <SkeletonRows />}
           {rows?.length === 0 && <EmptyState>{q ? 'No matching companies.' : 'No companies yet.'}</EmptyState>}
           {rows && rows.length > 0 && (
@@ -102,7 +167,10 @@ export default function Companies() {
                         <td className="ts-muted">{c.parent_name || '—'}</td>
                         <td className="ts-muted">{c.city || '—'}</td>
                         <td className="ts-muted">{c.phone || '—'}</td>
-                        <td>{c.approval_status === 'pending' && <Badge tone="muted">Pending approval</Badge>}</td>
+                        <td>
+                          {c.approval_status === 'pending' && <Badge tone="muted">Pending approval</Badge>}{' '}
+                          {c.deletion_pending && <Badge tone="muted">Deletion asked</Badge>}
+                        </td>
                         <td className="ts-r">
                           <div className="ts-racts">
                             <Link to={`/companies/${c.id}`} className="ts-btn ts-ghost ts-xs">
@@ -113,6 +181,11 @@ export default function Companies() {
                                 Edit
                               </Link>
                             )}
+                            {canDelete(c) && (
+                              <button type="button" className="ts-btn ts-ghost ts-danger-t ts-xs" onClick={() => startDelete(c)}>
+                                Delete
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -122,13 +195,23 @@ export default function Companies() {
               </div>
               <div className={`ts-list ${PHONE_ONLY}`}>
                 {rows.map((c) => (
-                  <Link key={c.id} to={`/companies/${c.id}`} className="ts-li !grid-cols-[minmax(0,1fr)_auto]">
-                    <div className="min-w-0">
+                  <div key={c.id} className="ts-li !grid-cols-[minmax(0,1fr)_auto] items-center">
+                    <Link to={`/companies/${c.id}`} className="min-w-0">
                       <div className="ts-nm">{c.name}</div>
                       <div className="ts-sub truncate">{[c.parent_name && `Branch of ${c.parent_name}`, c.city, c.phone].filter(Boolean).join(' · ') || '—'}</div>
-                    </div>
-                    {c.approval_status === 'pending' && <Badge tone="muted">Pending approval</Badge>}
-                  </Link>
+                      {(c.approval_status === 'pending' || c.deletion_pending) && (
+                        <div className="mt-1 flex gap-1">
+                          {c.approval_status === 'pending' && <Badge tone="muted">Pending approval</Badge>}
+                          {c.deletion_pending && <Badge tone="muted">Deletion asked</Badge>}
+                        </div>
+                      )}
+                    </Link>
+                    {canDelete(c) && (
+                      <button type="button" className="ts-btn ts-ghost ts-danger-t ts-xs" onClick={() => startDelete(c)} aria-label={`Delete ${c.name}`}>
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             </>

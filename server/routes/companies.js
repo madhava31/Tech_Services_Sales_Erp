@@ -89,7 +89,8 @@ function escapeLike(s) {
 }
 
 const SUMMARY_COLUMNS = `c.id, c.name, c.city, c.state, c.phone, c.approval_status, c.rejection_reason, c.created_at, c.parent_company_id,
-  (SELECT p.name FROM company p WHERE p.id = c.parent_company_id) AS parent_name`;
+  (SELECT p.name FROM company p WHERE p.id = c.parent_company_id) AS parent_name, c.created_by,
+  EXISTS (SELECT 1 FROM company_deletion_request d WHERE d.company_id = c.id AND d.status = 'pending') AS deletion_pending`;
 
 // Lists hide rejected companies unless asked for: ?approval=pending | approved | rejected.
 function approvalFilter(value) {

@@ -965,6 +965,9 @@ export interface CompanySummary {
   rejection_reason?: string | null;
   parent_company_id?: number | null;
   parent_name?: string | null;
+  // Who added it, and whether deleting it waits for a manager (from the Companies list).
+  created_by?: number;
+  deletion_pending?: boolean;
 }
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';

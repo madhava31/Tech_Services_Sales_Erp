@@ -76,6 +76,13 @@ test('the request waits for a manager: the asker and the approvers are told, and
   assert.equal(row.impact.open_deals, 1);
   assert.equal(row.impact.open_tasks, 1);
   assert.equal((await ravi.client.request('GET', '/api/companies/deletion-requests')).status, 403, 'salespeople cannot read the queue');
+
+  // The Companies list says who added each company and which are waiting to be deleted, for its Delete buttons.
+  const listed = (await ravi.client.request('GET', '/api/companies?q=Waiting%20Labs')).body.find((c) => c.id === companyId);
+  assert.equal(listed.created_by, ravi.userId);
+  assert.equal(listed.deletion_pending, true);
+  const other = (await ravi.client.request('GET', '/api/companies?q=Ask%20Labs')).body.find((c) => c.name === 'ASK LABS' || c.name === 'Ask Labs');
+  assert.equal(other.deletion_pending, false);
 });
 
 test('rejecting keeps the company and tells the asker why; they may ask again', async () => {
