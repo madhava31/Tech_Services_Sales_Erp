@@ -63,7 +63,17 @@ export async function login(client, username, password = PASSWORD) {
   return res.body.user;
 }
 
-// A city and a phone number nobody else has, which registering a company through the API requires.
+// Every field registering a company through the API requires, with a phone number nobody else has.
 // Spread first, so a test's own values win.
 let phoneCount = 0;
-export const reg = () => ({ city: 'Hyderabad', phone: `6${String(++phoneCount).padStart(9, '0')}` });
+export const reg = () => ({
+  city: 'Hyderabad',
+  phone: `6${String(++phoneCount).padStart(9, '0')}`,
+  category: 'Pharma',
+  state: 'Telangana',
+  address: '1 Test Road',
+  pincode: '500001',
+  email: 'office@example.com',
+  contact_person: 'Test Contact',
+  contact: { name: 'Test Contact', designation: 'Manager', department: 'Purchase' },
+});

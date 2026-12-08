@@ -278,8 +278,22 @@ router.get('/:id', async (req, res) => {
 router.post('/', requireCrmWriter, async (req, res) => {
   try {
     const fields = companyFields(req.body, { partial: false });
-    if (!fields.city) throw new HttpError(400, 'City is required.');
-    if (!fields.phone) throw new HttpError(400, 'Company phone is required.');
+    // Registering a company needs every field of the form (GSTIN is not on it).
+    const needed = [
+      ['category', 'Category'],
+      ['city', 'City'],
+      ['state', 'State'],
+      ['address', 'Address'],
+      ['pincode', 'Pin code'],
+      ['contact_person', 'Contact person'],
+      ['phone', 'Company phone'],
+      ['email', 'Company email'],
+    ];
+    for (const [key, label] of needed) if (!fields[key]) throw new HttpError(400, `${label} is required.`);
+    const given = req.body.contact ?? {};
+    for (const [key, label] of [['designation', 'Designation'], ['department', 'Department']]) {
+      if (typeof given[key] !== 'string' || !given[key].trim()) throw new HttpError(400, `The contact person's ${label.toLowerCase()} is required.`);
+    }
     fields.category = await listedCategory(fields.category);
     const parentId = optionalId(req.body, 'parent_company_id');
     if (parentId) await assertValidParent(parentId);

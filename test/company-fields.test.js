@@ -73,7 +73,7 @@ test('the contact person becomes a contact; contacts keep a department', async (
   assert.deepEqual([formContacts[0].designation, formContacts[0].department], ['Lab Manager', 'R&D']);
 
   // Typed twice (as contact person and as the person met), they are one contact.
-  const same = await ravi.client.request('POST', '/api/companies', { ...reg(), name: 'Same Person Labs', city: 'Chennai', contact_person: 'Mr. Shah', contact: { name: 'mr. shah' } });
+  const same = await ravi.client.request('POST', '/api/companies', { ...reg(), name: 'Same Person Labs', city: 'Chennai', contact_person: 'Mr. Shah', contact: { name: 'mr. shah', designation: 'Owner', department: 'Management' } });
   assert.equal(same.status, 201, JSON.stringify(same.body));
   assert.equal((await ravi.client.request('GET', `/api/companies/${same.body.id}`)).body.contacts.length, 1);
 });

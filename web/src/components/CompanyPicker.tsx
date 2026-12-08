@@ -131,6 +131,11 @@ function NewCompanyForm({
   }, [debounced, parent]);
 
   const exact = duplicates.find((d) => d.exact);
+  // Every field is needed before the company can be added (the server checks the same).
+  const allFilled =
+    [form.name, form.category, form.city, form.state, form.address, form.contact_person, contact.designation, contact.department, form.email].every((v) => v.trim() !== '') &&
+    form.pincode.length === 6 &&
+    form.phone.replace(/\D/g, '').length >= 10;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -227,8 +232,9 @@ function NewCompanyForm({
         </div>
       )}
 
+      {!allFilled && <p className="m-0 text-[13px] text-ink-muted">Fill in every field to add the company.</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy || !form.name.trim() || !!exact || (duplicates.length > 0 && !confirmNew)}>
+        <Button type="submit" disabled={busy || !allFilled || !!exact || (duplicates.length > 0 && !confirmNew)}>
           {busy ? 'Saving…' : 'Add company'}
         </Button>
         <Button variant="ghost" onClick={onCancel}>

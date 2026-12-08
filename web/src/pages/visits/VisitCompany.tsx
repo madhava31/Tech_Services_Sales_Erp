@@ -117,12 +117,21 @@ export default function VisitCompany() {
               </div>
             )}
 
-            <TextAreaField label="Note" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What was the visit about?" />
+            <TextAreaField
+              label="Note"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Paste here what you sent on WhatsApp about this visit."
+              hint="Needed. Whatever you shared on WhatsApp about this visit, paste it here so it is kept as the record."
+              rows={6}
+              maxLength={5000}
+              required
+            />
 
             {owner.chooses && <OwnerField value={owner.ownerId} onChange={owner.setOwnerId} hint="Whose visit this is." />}
             {user?.role === 'admin' && <p className="ts-box text-[13.5px] m-0">Recorded by an admin, so this visit belongs to <b>Technicon Services</b> (the company).</p>}
 
-            <Button type="submit" disabled={busy || !owner.ready || (contactChoice === 'new' && !newContact.name.trim())} className="h-12">
+            <Button type="submit" disabled={busy || !owner.ready || !notes.trim() || (contactChoice === 'new' && !newContact.name.trim())} className="h-12">
               {busy ? 'Saving…' : 'Save visit'}
             </Button>
           </form>

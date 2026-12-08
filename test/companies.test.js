@@ -26,7 +26,7 @@ test('registering a company, with an optional first contact', async () => {
     city: 'Hyderabad',
     phone: '+91 98765 43210',
     gstin: '36abcde1234f1z5',
-    contact: { name: 'Suresh', designation: 'Purchase Manager', phone: '9000000001' },
+    contact: { name: 'Suresh', designation: 'Purchase Manager', department: 'Purchase', phone: '9000000001' },
   });
   assert.equal(res.status, 201);
   assert.equal(res.body.normalized_name, 'abc engineering');
@@ -111,7 +111,8 @@ test('contacts can be added, edited and archived but not deleted', async () => {
   assert.equal(edited.body.name, 'Lakshmi');
   assert.equal((await rep.client.request('POST', `/api/contacts/${contact.id}/archive`)).status, 200);
   const detail = await rep.client.request('GET', `/api/companies/${c.id}`);
-  assert.equal(detail.body.contacts.length, 0);
+  // Only the contact person given when it was registered is left.
+  assert.deepEqual(detail.body.contacts.map((x) => x.name), ['Test Contact']);
   assert.equal((await query(`SELECT COUNT(*)::int c FROM company_contact WHERE id = $1`, [contact.id]))[0].c, 1);
 });
 
@@ -128,14 +129,29 @@ test('validation errors are 400s with a clear message', async () => {
   assert.equal(badEmail.status, 400);
 });
 
-test('registering needs a city and a phone number, and the name is kept in capitals', async () => {
-  const noCity = await rep.client.request('POST', '/api/companies', { name: 'Needs City', phone: '9111111111' });
-  assert.equal(noCity.status, 400);
-  assert.match(noCity.body.error, /City is required/);
-  const noPhone = await rep.client.request('POST', '/api/companies', { name: 'Needs Phone', city: 'Pune' });
-  assert.equal(noPhone.status, 400);
-  assert.match(noPhone.body.error, /phone is required/);
-  const ok = await rep.client.request('POST', '/api/companies', { name: 'Small letters Labs', city: 'Pune', phone: '9111111112' });
+test('registering needs every field of the form, and the name is kept in capitals', async () => {
+  const missing = [
+    ['category', /Category is required/],
+    ['city', /City is required/],
+    ['state', /State is required/],
+    ['address', /Address is required/],
+    ['pincode', /Pin code is required/],
+    ['contact_person', /Contact person is required/],
+    ['phone', /Company phone is required/],
+    ['email', /Company email is required/],
+  ];
+  for (const [key, message] of missing) {
+    const res = await rep.client.request('POST', '/api/companies', { ...reg(), name: `Needs ${key} Labs`, [key]: '' });
+    assert.equal(res.status, 400, key);
+    assert.match(res.body.error, message);
+  }
+  for (const key of ['designation', 'department']) {
+    const body = reg();
+    const res = await rep.client.request('POST', '/api/companies', { ...body, name: `Needs ${key} Labs`, contact: { ...body.contact, [key]: ' ' } });
+    assert.equal(res.status, 400, key);
+    assert.match(res.body.error, new RegExp(`contact person's ${key} is required`));
+  }
+  const ok = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'Small letters Labs', city: 'Pune' });
   assert.equal(ok.status, 201, JSON.stringify(ok.body));
   assert.equal(ok.body.name, 'SMALL LETTERS LABS');
 });

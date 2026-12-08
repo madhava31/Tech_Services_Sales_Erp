@@ -175,10 +175,17 @@ export function draftToInput(d: DealDraft): DealInput {
   return input;
 }
 
-// What still stops the form being saved; the API checks the same rules.
-export function dealDraftComplete(d: DealDraft) {
-  const contactOk = d.contactId !== NEW_CONTACT || (d.newContact.phone.trim() !== '' && d.newContact.name.trim() !== '');
-  const competitorOk = d.competitor !== 'other' || d.competitorNote.trim() !== '';
+// What still stops the form being saved. Every field is needed except the comments.
+// `probabilityShown` is false where the form hides the win probability (a closed opportunity).
+export function dealDraftComplete(d: DealDraft, { probabilityShown = true }: { probabilityShown?: boolean } = {}) {
+  const c = d.newContact;
+  const contactOk =
+    d.contactId !== '' &&
+    (d.contactId !== NEW_CONTACT ||
+      [c.name, c.phone, c.designation, c.department ?? '', c.email].every((v) => v.trim() !== ''));
+  const competitorOk = d.competitor !== '' && (d.competitor !== 'other' || d.competitorNote.trim() !== '');
+  const probabilityOk = isClosed(d) || !probabilityShown || d.probabilityReason.trim() !== '';
+  const segmentOk = d.segmentIds.length > 0;
   let stageOk = true;
   if (isClosed(d)) {
     stageOk =
@@ -204,7 +211,7 @@ export function dealDraftComplete(d: DealDraft) {
     d.productIds.length + (d.customProducts ?? []).length > 0 ||
     otherHasValidProduct;
 
-  return Boolean(d.title.trim() && d.oemIds.length > 0 && hasProducts && d.closeDate && Number(d.value) > 0 && contactOk && competitorOk && stageOk);
+  return Boolean(d.title.trim() && d.oemIds.length > 0 && hasProducts && d.closeDate && Number(d.value) > 0 && contactOk && competitorOk && probabilityOk && segmentOk && stageOk);
 }
 
 function CheckList<T extends { id: number }>({
@@ -533,7 +540,7 @@ export default function DealFields({
   return (
     <div className="ts-fgrid ts-g2 !mt-0">
       <div className="ts-span2 min-w-0">
-        <SelectField label="Contact person" value={value.contactId} onChange={(e) => onChange({ contactId: e.target.value })}>
+        <SelectField label="Contact person" value={value.contactId} onChange={(e) => onChange({ contactId: e.target.value })} required>
           <option value="">Select…</option>
           {contacts.map((c) => (
             <option key={c.id} value={c.id}>
@@ -551,14 +558,14 @@ export default function DealFields({
           <legend className="ts-lbl !mb-0 px-1">New contact person</legend>
           <TextField label="Name" value={value.newContact.name} onChange={(e) => onChange({ newContact: { ...value.newContact, name: e.target.value } })} required />
           <PhoneField label="Phone" value={value.newContact.phone} onChange={(phone) => onChange({ newContact: { ...value.newContact, phone } })} required />
-          <TextField label="Designation" value={value.newContact.designation} onChange={(e) => onChange({ newContact: { ...value.newContact, designation: e.target.value } })} />
-          <TextField label="Department" value={value.newContact.department ?? ''} onChange={(e) => onChange({ newContact: { ...value.newContact, department: e.target.value } })} />
-          <TextField label="Email" type="email" value={value.newContact.email} onChange={(e) => onChange({ newContact: { ...value.newContact, email: e.target.value } })} />
+          <TextField label="Designation" value={value.newContact.designation} onChange={(e) => onChange({ newContact: { ...value.newContact, designation: e.target.value } })} required />
+          <TextField label="Department" value={value.newContact.department ?? ''} onChange={(e) => onChange({ newContact: { ...value.newContact, department: e.target.value } })} required />
+          <TextField label="Email" type="email" value={value.newContact.email} onChange={(e) => onChange({ newContact: { ...value.newContact, email: e.target.value } })} required />
         </fieldset>
       )}
 
       <div className="ts-span2 min-w-0">
-        <TextField label="Opportunity name" value={value.title} onChange={(e) => onChange({ title: e.target.value })} placeholder="e.g. AAS for QC lab" required />
+        <TextField label="Opportunity name" value={value.title} onChange={(e) => onChange({ title: e.target.value })} placeholder="Company name, product, person met" hint="For example: ABC PHARMA, AAS, Mr. Rao" required />
       </div>
 
       {value.oemIds.map((oemId) => {
@@ -647,7 +654,7 @@ export default function DealFields({
                 )}
                 <div className="min-w-0">
                   <TextAreaField
-                    label="Comments"
+                    label="Comments (optional)"
                     value={value.otherComments ?? value.comments ?? ''}
                     onChange={(e) => handleOtherChange(oemId, { comments: e.target.value })}
                     placeholder="Write any specifications, lab requirements, or comments here..."
@@ -852,11 +859,12 @@ export default function DealFields({
                     ? 'e.g. Specs finalized, quotation accepted'
                     : 'e.g. PO expected, budget approved'
             }
+            required
           />
         </>
       )}
 
-      <SelectField label="Competitor" value={value.competitor} onChange={(e) => onChange({ competitor: e.target.value as Competitor | '' })}>
+      <SelectField label="Competitor" value={value.competitor} onChange={(e) => onChange({ competitor: e.target.value as Competitor | '' })} required>
         <option value="">Select…</option>
         {(Object.keys(COMPETITOR_LABELS) as Competitor[]).map((c) => (
           <option key={c} value={c}>
@@ -879,10 +887,10 @@ export default function DealFields({
         value={value.tender}
         onChange={(tender) => onChange({ tender })}
       />
-      <CheckList label="Market segment" items={[...segments, ...keptSegments]} selected={value.segmentIds} onChange={(segmentIds) => onChange({ segmentIds })} render={(s) => s.name} />
+      <CheckList label="Market segment" hint="Tick at least one." items={[...segments, ...keptSegments]} selected={value.segmentIds} onChange={(segmentIds) => onChange({ segmentIds })} render={(s) => s.name} />
 
       <div className="ts-span2 min-w-0">
-        <TextAreaField label="Comments" value={value.comments} onChange={(e) => onChange({ comments: e.target.value })} />
+        <TextAreaField label="Comments (optional)" value={value.comments} onChange={(e) => onChange({ comments: e.target.value })} />
       </div>
     </div>
   );

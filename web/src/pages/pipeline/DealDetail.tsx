@@ -607,7 +607,7 @@ function EditForm({ deal, busy, onCancel, onSubmit }: { deal: OpportunityDetail;
     >
       <DealFields companyId={deal.company_id} value={form} onChange={(patch) => setForm({ ...form, ...patch })} keep={deal} hideProbability={Boolean(deal.closed_at)} />
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={busy || !dealDraftComplete(form)}>
+        <Button type="submit" size="sm" disabled={busy || !dealDraftComplete(form, { probabilityShown: !deal.closed_at })}>
           Save
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>
