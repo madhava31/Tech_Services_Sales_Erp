@@ -30,7 +30,7 @@ after(async () => {
 });
 
 async function startVisit(client, body = {}) {
-  const res = await client.request('POST', '/api/visits', { company_id: companyId, ...body });
+  const res = await client.request('POST', '/api/visits', { company_id: companyId, notes: 'Met them', ...body });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body;
 }
@@ -175,11 +175,36 @@ test('“Visit a company” saves a finished visit in one step, with no result',
   assert.equal((await startVisit(ravi.client)).status, 'draft');
 });
 
+test('a visit is only recorded with its note, however it is saved', async () => {
+  // Recording a visit in one step.
+  for (const notes of [undefined, '', '   ']) {
+    const res = await ravi.client.request('POST', '/api/visits', { company_id: companyId, done: true, ...(notes === undefined ? {} : { notes }) });
+    assert.equal(res.status, 400, JSON.stringify(notes));
+    assert.match(res.body.error, /note is required/);
+  }
+  // Finishing a started visit: it needs a note by then, from the visit or from the finishing request.
+  const draft = await ravi.client.request('POST', '/api/visits', { company_id: companyId });
+  assert.equal(draft.status, 201);
+  const noNote = await ravi.client.request('POST', `/api/visits/${draft.body.id}/complete`, { outcome: 'not_interested' });
+  assert.equal(noNote.status, 400);
+  assert.match(noNote.body.error, /note is required/);
+  const withNote = await ravi.client.request('POST', `/api/visits/${draft.body.id}/complete`, { outcome: 'not_interested', notes: 'Not buying this year' });
+  assert.equal(withNote.status, 200, JSON.stringify(withNote.body));
+  // A recorded visit cannot have its note taken away later.
+  await createUser('notes-admin', 'admin');
+  const admin = createClient(server.baseUrl);
+  await login(admin, 'notes-admin');
+  const kept = await startVisit(admin, { done: true, notes: 'Dropped the price list' });
+  assert.equal(kept.status, 'completed');
+  assert.equal((await admin.request('PUT', `/api/visits/${kept.id}`, { notes: '' })).status, 400);
+  assert.equal((await admin.request('PUT', `/api/visits/${kept.id}`, { notes: 'Dropped the new price list' })).status, 200);
+});
+
 test('an admin’s visit belongs to the company; the list can be filtered by salesperson', async () => {
   await createUser('chief', 'admin');
   const admin = createClient(server.baseUrl);
   await login(admin, 'chief');
-  const res = await admin.request('POST', '/api/visits', { company_id: companyId, done: true });
+  const res = await admin.request('POST', '/api/visits', { company_id: companyId, done: true, notes: 'Called in' });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   assert.equal(res.body.salesperson_name, 'Technicon Services');
   const mine = (await admin.request('GET', `/api/visits?salesperson_id=${priya.salespersonId}`)).body;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, CompanyDetail, CompanySummary } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { tenDigits } from '../../lib/india';
 import CompanyPicker from '../../components/CompanyPicker';
 import OwnerField, { useOwnerChoice } from '../../components/OwnerField';
 import { Button, Card, CardHeader, Notice, PageHeader, PhoneField, SelectField, TextAreaField, TextField } from '../../components/ui';
@@ -32,6 +33,11 @@ export default function VisitCompany() {
       setCompany(detail);
       const preset = c.primary_contact_id ?? (detail.contacts.length === 1 ? detail.contacts[0].id : null);
       setContactChoice(preset ? String(preset) : '');
+      // No contact saved yet: start from what the company itself has (its contact person and phone), to confirm.
+      if (!preset && detail.contacts.length === 0 && (detail.contact_person || detail.phone)) {
+        setContactChoice('new');
+        setNewContact({ ...NOBODY, name: detail.contact_person ?? '', phone: tenDigits(detail.phone ?? '') });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the company.');
     }
@@ -103,6 +109,7 @@ export default function VisitCompany() {
                 <option key={c.id} value={c.id}>
                   {c.name}
                   {c.designation ? ` — ${c.designation}` : ''}
+                  {c.phone ? ` · ${c.phone}` : ''}
                 </option>
               ))}
               <option value="new">+ Someone new</option>

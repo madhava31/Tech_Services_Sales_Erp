@@ -471,6 +471,10 @@ router.put('/:id', requireCrmWriter, async (req, res) => {
         before: pick(existing),
         after: pick(merged),
       });
+      // A contact person typed here becomes a contact too, so deals and visits can choose them.
+      if (merged.contact_person && merged.contact_person !== existing.contact_person) {
+        await addContactPerson({ companyId: id, name: merged.contact_person, userId: req.user.id });
+      }
       return db.prepare(`SELECT * FROM company WHERE id = ?`).get(id);
     });
     res.json(updated);

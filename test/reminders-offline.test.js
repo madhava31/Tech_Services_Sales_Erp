@@ -155,7 +155,7 @@ test('an offline visit: created and completed from a queue, with no duplicates o
   const retried = await ravi.client.request('POST', '/api/visits', body, { 'Idempotency-Key': randomUUID() });
   assert.equal(retried.body.id, created.body.id, 'the client id stops a second visit even with a new key');
   const completeKey = randomUUID();
-  const complete = { outcome: 'not_interested' };
+  const complete = { outcome: 'not_interested', notes: 'Spoke to Dr. Offline' };
   assert.equal((await ravi.client.request('POST', `/api/visits/${created.body.id}/complete`, complete, { 'Idempotency-Key': completeKey })).status, 200);
   assert.equal((await ravi.client.request('POST', `/api/visits/${created.body.id}/complete`, complete, { 'Idempotency-Key': completeKey })).status, 200);
 });

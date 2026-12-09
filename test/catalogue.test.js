@@ -161,7 +161,7 @@ test('company approval: a salesperson’s company waits; a manager’s is approv
   const refused = await ravi.client.request('POST', '/api/opportunities', { company_id: pending.body.id, title: 'Too soon', ...fields });
   assert.equal(refused.status, 409);
   assert.match(refused.body.error, /waiting for approval/);
-  const { body: draft } = await ravi.client.request('POST', '/api/visits', { company_id: pending.body.id });
+  const { body: draft } = await ravi.client.request('POST', '/api/visits', { company_id: pending.body.id, notes: 'Met them' });
   const fromVisit = await ravi.client.request('POST', `/api/visits/${draft.id}/complete`, {
     outcome: 'interested', requirements: [{ description: 'A balance' }], follow_up: { title: 'Call', due_date: '2099-01-01' }, opportunity: { title: 'Too soon', ...fields },
   });

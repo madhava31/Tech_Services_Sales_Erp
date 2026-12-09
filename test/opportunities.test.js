@@ -42,7 +42,7 @@ async function openDeal(client, body = {}) {
 }
 
 async function completeVisit(client, body) {
-  const { body: visit } = await client.request('POST', '/api/visits', { company_id: body.company_id ?? companyId });
+  const { body: visit } = await client.request('POST', '/api/visits', { company_id: body.company_id ?? companyId, notes: 'Met them' });
   const res = await client.request('POST', `/api/visits/${visit.id}/complete`, body);
   return { visit, res };
 }

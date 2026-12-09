@@ -80,7 +80,7 @@ function VisitEditor({ visit, people, onSaved, onCancel }: { visit: Visit; peopl
           ))}
         </SelectField>
         <div className="sm:col-span-2">
-          <TextAreaField label="Note" value={notes} maxLength={5000} onChange={(e) => setNotes(e.target.value)} />
+          <TextAreaField label="Note" value={notes} maxLength={5000} onChange={(e) => setNotes(e.target.value)} required />
         </div>
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" disabled={busy || !when}>

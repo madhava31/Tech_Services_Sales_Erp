@@ -89,6 +89,18 @@ test('the company list pages through every company, with no repeats or gaps', as
   assert.equal((await rep.client.request('GET', '/api/companies?limit=1&offset=-5')).body[0].id, all[0]);
 });
 
+test('a contact person typed when editing a company becomes a contact that can be chosen', async () => {
+  const { body: c } = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'Edit Person Labs' });
+  const before = (await rep.client.request('GET', `/api/companies/${c.id}`)).body.contacts.map((x) => x.name);
+  assert.deepEqual(before, ['Test Contact']);
+  assert.equal((await rep.client.request('PUT', `/api/companies/${c.id}`, { contact_person: 'Dr. Newly Named' })).status, 200);
+  const after = (await rep.client.request('GET', `/api/companies/${c.id}`)).body.contacts.map((x) => x.name).sort();
+  assert.deepEqual(after, ['Dr. Newly Named', 'Test Contact']);
+  // Saving the same name again adds nobody.
+  assert.equal((await rep.client.request('PUT', `/api/companies/${c.id}`, { contact_person: 'Dr. Newly Named' })).status, 200);
+  assert.equal((await rep.client.request('GET', `/api/companies/${c.id}`)).body.contacts.length, 2);
+});
+
 test('renaming into an existing name is refused; edits are audited', async () => {
   const { body: c } = await rep.client.request('POST', '/api/companies', { ...reg(), name: 'Zeta Pumps', city: 'Pune' });
   const clash = await rep.client.request('PUT', `/api/companies/${c.id}`, { name: 'ABC Engineering', city: 'Hyderabad' });

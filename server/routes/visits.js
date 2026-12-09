@@ -107,6 +107,8 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+const NOTE_REQUIRED = 'The note is required: write what the visit was about, or paste what you sent on WhatsApp.';
+
 router.post('/', requireCrmWriter, async (req, res) => {
   try {
     const clientUuid = optionalUuid(req.body, 'client_uuid');
@@ -129,6 +131,8 @@ router.post('/', requireCrmWriter, async (req, res) => {
     const visitedAt = optionalTimestamp(req.body, 'visited_at');
     const notes = optionalText(req.body, 'notes', { max: 5000 });
     const done = req.body.done === true;
+    // A visit is only recorded with its note: what happened, or what was sent on WhatsApp about it.
+    if (done && !notes) throw new HttpError(400, NOTE_REQUIRED);
 
     const id = await db.transaction(async () => {
       const contactId = await resolveContact(req.body, companyId, req.user.id);
@@ -161,6 +165,7 @@ router.put('/:id', requireCrmWriter, async (req, res) => {
     const admin = req.user.role === 'admin';
     if (visit.status !== 'draft' && !admin) throw new HttpError(409, 'Completed visits cannot be changed.');
     const notes = req.body.notes !== undefined ? optionalText(req.body, 'notes', { max: 5000 }) : visit.notes;
+    if (visit.status !== 'draft' && !notes) throw new HttpError(400, NOTE_REQUIRED);
     const visitedAt = req.body.visited_at !== undefined ? optionalTimestamp(req.body, 'visited_at') ?? visit.visited_at : visit.visited_at;
     let salespersonId = visit.salesperson_id;
     if (req.body.salesperson_id !== undefined) {
@@ -201,6 +206,7 @@ router.post('/:id/complete', requireCrmWriter, async (req, res) => {
     if (visit.status !== 'draft') throw new HttpError(409, 'This visit is already completed.');
     const outcome = oneOf(req.body, 'outcome', OUTCOMES);
     const notes = req.body.notes !== undefined ? optionalText(req.body, 'notes', { max: 5000 }) : visit.notes;
+    if (!notes) throw new HttpError(400, NOTE_REQUIRED);
     const requirements = parseRequirementList(req.body.requirements);
     const followUp =
       req.body.follow_up && typeof req.body.follow_up === 'object'
